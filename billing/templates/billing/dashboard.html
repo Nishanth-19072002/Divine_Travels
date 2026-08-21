@@ -1,0 +1,164 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Dashboard - Divine Travels{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+        <i class="bi bi-grid-fill text-primary me-2"></i>Dashboard
+    </h2>
+    <p class="small mb-0" style="color: var(--slate-500);">System Overview & Key Metrics</p>
+</div>
+
+<!-- Daily Bookings Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 border-bottom pb-3">
+                <h5 class="mb-0 fw-bold" style="color: var(--slate-800);"><i class="bi bi-journal-text me-2 text-primary"></i>Daily Booking Entries</h5>
+                <a href="{% url 'daily_bookings' %}" class="btn btn-sm btn-outline-primary mt-3 mt-md-0">Manage Bookings</a>
+            </div>
+            
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-primary">{{ db_total_bookings }}</h3>
+                        <div class="small text-muted fw-semibold">Total Bookings</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-success">₹{{ db_collected_amount|floatformat:0 }}</h3>
+                        <div class="small text-muted fw-semibold">Collected Amount</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-warning">₹{{ db_pending_balance|floatformat:0 }}</h3>
+                        <div class="small text-muted fw-semibold">Pending Balances</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-danger">{{ db_pending_clients_count }}</h3>
+                        <div class="small text-muted fw-semibold">Pending Follow-up Clients</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trip Sheets Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 border-bottom pb-3">
+                <h5 class="mb-0 fw-bold" style="color: var(--slate-800);"><i class="bi bi-car-front-fill me-2 text-primary"></i>Trip Sheets</h5>
+                <a href="{% url 'trip_sheets' %}" class="btn btn-sm btn-outline-primary mt-3 mt-md-0">Manage Trip Sheets</a>
+            </div>
+            
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-primary">{{ ts_total_trips }}</h3>
+                        <div class="small text-muted fw-semibold">Total Trip Sheets</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-success">{{ ts_invoiced }}</h3>
+                        <div class="small text-muted fw-semibold">Invoiced</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-danger">{{ ts_not_invoiced }}</h3>
+                        <div class="small text-muted fw-semibold">Not Invoiced</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Billing and Invoices Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 border-bottom pb-3">
+                <h5 class="mb-0 fw-bold" style="color: var(--slate-800);"><i class="bi bi-receipt me-2 text-primary"></i>Billing & Invoices</h5>
+                <a href="{% url 'billing' %}" class="btn btn-sm btn-outline-primary mt-3 mt-md-0">Manage Invoices</a>
+            </div>
+            
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-primary">{{ inv_total_invoices }}</h3>
+                        <div class="small text-muted fw-semibold">Total Invoices</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-success">{{ inv_completed }}</h3>
+                        <div class="small text-muted fw-semibold">Payment Completed</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-danger">{{ inv_not_completed }}</h3>
+                        <div class="small text-muted fw-semibold">Payment Not Completed</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 text-center h-100" style="background-color: var(--slate-50);">
+                        <h3 class="fw-bold text-dark">₹{{ inv_total_amount|floatformat:0 }}</h3>
+                        <div class="small text-muted fw-semibold">Total Amount</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Distributor Accounts Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 border-bottom pb-3">
+                <h5 class="mb-0 fw-bold" style="color: var(--slate-800);"><i class="bi bi-people-fill me-2 text-primary"></i>Distributor Accounts</h5>
+                <div class="d-flex align-items-center gap-3">
+                    <h6 class="mb-0 fw-bold text-muted">Total Distributors: <span class="text-primary fs-5 ms-1">{{ dist_total_count }}</span></h6>
+                    <a href="{% url 'distributor_accounts' %}" class="btn btn-sm btn-outline-primary">Manage Distributors</a>
+                </div>
+            </div>
+            
+            <div class="row g-3">
+                {% for dist in distributor_balances %}
+                <div class="col-md-4 col-lg-3">
+                    <div class="border rounded p-3 text-center" style="background-color: var(--slate-50);">
+                        <div class="fw-bold mb-2">{{ dist.name }}</div>
+                        <div class="fs-5 fw-bold {% if dist.balance > 0 %}text-danger{% elif dist.balance < 0 %}text-success{% else %}text-muted{% endif %}">
+                            ₹{{ dist.balance|floatformat:2 }}
+                        </div>
+                        <div class="small text-muted">Outstanding Balance</div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center text-muted py-3">No distributors found.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .glass-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .glass-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.05) !important;
+    }
+</style>
+{% endblock %}

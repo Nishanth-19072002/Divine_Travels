@@ -1,0 +1,350 @@
+{% extends "billing/base.html" %}
+
+{% block title %}View Trip Sheet | Divine Travels{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+        <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+            <i class="bi bi-pencil-square text-primary me-2"></i>View Trip Sheet #{{ trip.trip_sheet_number|stringformat:"03d" }}
+        </h2>
+        <p class="small mb-0" style="color: var(--slate-500);">View trip details and logs (Read-Only).</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'trip_sheets' %}" class="btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="glass-card p-4">
+    <form method="POST" action="{% url 'edit_trip_sheet' trip.id %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <!-- Paper Trip Sheet Design -->
+        <div style="background-color: #ffffff; border: 2px solid #000; padding: 0.5rem; color: #000; font-family: Arial, sans-serif; border-radius: 4px; box-shadow: 2px 2px 8px rgba(0,0,0,0.1);">
+            
+            <!-- Header Section -->
+            <div class="row g-0" style="border: 2px solid #000; border-bottom: none;">
+                <!-- Left: Brand -->
+                <div class="col-md-5 p-3 text-center" style="border-right: 2px solid #000;">
+                    <input readonly type="text" name="agency_name" value="{{ trip.agency_name }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 1.8rem; margin-bottom: 0;">
+                    <textarea readonly name="agency_address" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-size: 0.85rem; line-height: 1.2; margin-bottom: 2px; resize: none; overflow: hidden;" rows="2">{{ trip.agency_address }}</textarea>
+                    <input readonly type="text" name="agency_contact" value="{{ trip.agency_contact }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold" style="font-size: 0.85rem; margin-bottom: 2px;">
+                    <input readonly type="text" name="agency_email" value="{{ trip.agency_email }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold" style="font-size: 0.85rem;">
+                    
+                    <div class="d-flex align-items-center justify-content-center mt-2">
+                        <div class="form-check form-check-inline mb-0">
+                            <input readonly class="form-check-input border-dark" type="checkbox" disabled id="gstCheck" onclick="toggleGst()" {% if trip.client_gst %}checked{% endif %}>
+                            <label class="form-check-label fw-bold" style="font-size: 0.85rem;" for="gstCheck">GST?</label>
+                        </div>
+                        <input readonly type="text" name="client_gst" id="gstInput" value="{{ trip.client_gst|default:'' }}" class="form-control form-control-sm border-dark p-1 ms-2 fw-bold text-center" style="max-width: 150px; {% if not trip.client_gst %}display: none;{% endif %}" placeholder="GST Number">
+                    </div>
+                    
+                    <h5 style="text-decoration: underline; font-weight: bold; margin-top: 10px; margin-bottom: 10px;">TRIP SHEET</h5>
+                    <div class="d-flex justify-content-between text-start" style="font-size: 0.9rem;">
+                        <div><strong>No.:</strong> <span style="color: red;">{{ trip.trip_sheet_number|stringformat:"03d" }}</span></div>
+                        <div class="d-flex align-items-center gap-2"><strong>Date:</strong> <input readonly type="date" name="start_date" value="{{ today_date }}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent rounded-0 p-0" style="width: 120px;" required></div>
+                    </div>
+                </div>
+                <!-- Right: Client Details -->
+                <div class="col-md-7">
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 150px; font-weight: bold; font-size: 0.9rem;">Name of user : Mr. / Mrs.</span>
+                        <input readonly type="text" name="client_name" value="{{ trip.client_name }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" required>
+                        <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
+                        <input readonly type="text" name="client_phone" value="{{ trip.client_phone|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
+                    </div>
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Ordered By :</span>
+                        <input readonly type="text" name="ordered_by" value="{{ trip.ordered_by|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                        <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
+                        <input readonly type="text" name="ordered_by_phone" value="{{ trip.ordered_by_phone|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
+                    </div>
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Address :</span>
+                        <input readonly type="text" name="contact_details" value="{{ trip.contact_details|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                    </div>
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Company Code :</span>
+                        <input readonly type="text" name="company_code" value="{{ trip.company_code|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                    </div>
+                    
+
+                    
+                    <div class="row g-0">
+                        <div class="col-6" style="border-bottom: 1px solid #000; border-right: 1px solid #000; padding: 4px 8px;">
+                            <div class="d-flex align-items-center mb-1">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px; min-width: 90px;">Type of Cars:</span>
+                                <input readonly type="text" class="form-control form-control-sm border-0 bg-transparent p-0" value="{% if trip.vehicle %}{{ trip.vehicle.name }}{% else %}{{ trip.car_type|default:'--' }}{% endif %}">
+                            </div>
+                            <div class="d-flex align-items-center mb-1">
+                                <span style="font-weight: bold; font-size: 0.8rem; margin-right: 5px; min-width: 90px;">Rate/Ex.Km:</span>
+                                <input readonly type="text" class="form-control form-control-sm border-0 bg-transparent p-0" value="{{ trip.extra_km_rate|default:'0' }}">
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span style="font-weight: bold; font-size: 0.8rem; margin-right: 5px; min-width: 90px;">Rate/Ex.Hr:</span>
+                                <input readonly type="text" class="form-control form-control-sm border-0 bg-transparent p-0" value="{{ trip.extra_hr_rate|default:'0' }}">
+                            </div>
+                        </div>
+                        <div class="col-6" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                            <div class="d-flex align-items-center">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Car No.:</span>
+                                <input readonly type="text" name="car_number" value="{{ trip.car_number }}" class="form-control form-control-sm border-0 bg-transparent p-0" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-0">
+                        <div class="col-6" style="padding: 4px 8px; border-right: 1px solid #000;">
+                            <div class="d-flex flex-column">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Driver's Name :</span>
+                                <select disabled name="driver_id" class="form-select form-select-sm border border-dark rounded-0 bg-transparent" id="driverSelect" onchange="toggleNewDriverFields()">
+                                    <option value="">-- Add New Driver --</option>
+                                    {% for drv in drivers %}
+                                        <option value="{{ drv.id }}" {% if trip.driver_id == drv.id %}selected{% endif %}>{{ drv.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input readonly type="text" name="new_driver_name" id="newDriverName" value="{% if not trip.driver_id and trip.driver %}{{ trip.driver.name }}{% endif %}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent p-0 mt-1" placeholder="New name...">
+                            </div>
+                        </div>
+                        <div class="col-6" style="padding: 4px 8px;">
+                            <div class="d-flex flex-column">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Mob. No.:</span>
+                                <input readonly type="text" name="new_driver_contact" id="newDriverContact" value="{% if trip.driver %}{{ trip.driver.contact_number }}{% endif %}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent p-0 mt-4" placeholder="If new driver...">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Section -->
+            <table style="width: 100%; border: 2px solid #000; border-top: 1px solid #000; text-align: center; border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px; width: 30px;">#</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px; width: 90px;">Date</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">S.Time</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">S.Kms</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">C.Time</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">C.Kms</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">T.Kms</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">T.Hrs</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Ex.Km</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Ex.Hr</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Ex.Km.Amt</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Ex.Hr.Amt</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Bas.Amt</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Misc</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Night</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 4px;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in trip.entries.all %}
+                    <tr>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ forloop.counter }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.entry_date|date:"d M Y"|default:"--" }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.start_time|time:"H:i"|default:"--" }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.start_kms }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.close_time|time:"H:i"|default:"--" }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.close_kms }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold; color: red;">{{ entry.total_kms }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.total_hrs }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.extra_kms }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.extra_hrs }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.extra_kms_amount }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.extra_hrs_amount }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.basic_amount }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.misc_charges }}</td>
+                        <td style="border: 1px solid #000; padding: 2px;">{{ entry.night_charges }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold; color: green;">{{ entry.row_total_amount }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="16" class="text-center py-2 text-muted">No trip logs available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="6" class="text-end pe-2" style="border: 1px solid #000; font-weight: bold; font-size: 0.8rem;">Grand Total:</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold; color: red;">{{ trip.total_kms }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.total_hrs }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_extra_kms }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_extra_hrs }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_extra_kms_amount }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_extra_hrs_amount }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_basic_amount }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_misc_charges }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold;">{{ trip.grand_night_charges }}</td>
+                        <td style="border: 1px solid #000; padding: 2px; font-weight: bold; color: green;">{{ trip.grand_total_amount }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <!-- Footer Rules -->
+            <div style="border: 2px solid #000; border-top: none; padding: 8px; font-size: 0.75rem; line-height: 1.3;">
+                <strong>N.B.:</strong> Time and Kms. will be calculated from office to office. Drivers outstation allowance will be charged per calender day. Parking tickets, all taxes, permit fees etc., will be charged as per actuals out station per day 300 km. minimum After 7-00 p.m. Driver allowances extra.
+            </div>
+
+        </div>
+
+        <!-- Software Meta Details (File Uploads) -->
+        <div class="mt-4 p-3 bg-white border rounded">
+            <h6 style="color: var(--slate-700); font-weight: 600; margin-bottom: 1rem;"><i class="bi bi-paperclip me-1"></i> Software Attachments</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold" style="color: var(--slate-600);">UPDATE TRIP SHEET / PROOF</label>
+                    <input readonly type="file" name="proof_document" accept="image/*,.pdf" class="form-control form-control-sm mb-2">
+                    {% if trip.proof_document %}
+                        <small class="text-muted d-block">Current file: <a href="{{ trip.proof_document.url }}" target="_blank">View Proof</a></small>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold" style="color: var(--slate-600);">INTERNAL REMARKS</label>
+                    <input readonly type="text" name="remarks" value="{{ trip.remarks|default:'' }}" class="form-control form-control-sm" placeholder="Optional notes for system">
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 text-end">
+            {% if not trip.invoice %}
+            <a href="{% url 'edit_trip_sheet' trip.id %}" class="btn-primary me-2">Edit Trip Sheet</a>
+            {% else %}
+            <span class="text-muted small me-3"><i class="bi bi-lock-fill"></i> Locked (Edit via Invoice)</span>
+            {% endif %}
+            <a href="{% url 'trip_sheets' %}" class="btn-secondary">Back</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleNewDriverFields();
+        updateGrandTotals();
+    });
+
+    // Toggle Driver Fields
+    function toggleNewDriverFields() {
+        const select = document.getElementById('driverSelect');
+        const newDriverFields = document.getElementById('newDriverFields');
+        const nameInput = document.getElementById('newDriverName');
+        
+        if (select.value === "") {
+            if(newDriverFields) {
+                newDriverFields.style.opacity = '1';
+                newDriverFields.style.pointerEvents = 'auto';
+            }
+            nameInput.setAttribute('required', 'required');
+        } else {
+            if(newDriverFields) {
+                newDriverFields.style.opacity = '0.5';
+                newDriverFields.style.pointerEvents = 'none';
+            }
+            nameInput.removeAttribute('required');
+        }
+    }
+
+    // Toggle GST Field
+    function toggleGst() {
+        const check = document.getElementById('gstCheck');
+        const input = document.getElementById('gstInput');
+        if (check.checked) {
+            input.style.display = 'block';
+            input.focus();
+        } else {
+            input.style.display = 'none';
+            input.value = '';
+        }
+    }
+
+    // Dynamic row calculation
+    function calcRow(el) {
+        const row = el.closest('tr');
+        const sKm = parseInt(row.querySelector('.s-km').value) || 0;
+        const cKm = parseInt(row.querySelector('.c-km').value) || 0;
+        const tKm = row.querySelector('.t-km');
+        
+        if (cKm >= sKm) {
+            tKm.value = cKm - sKm;
+        } else {
+            tKm.value = 0;
+        }
+        
+        const sTime = row.querySelector('.s-time').value;
+        const cTime = row.querySelector('.c-time').value;
+        const tHr = row.querySelector('.t-hr');
+        
+        if (sTime && cTime) {
+            const start = new Date("1970-01-01T" + sTime + "Z");
+            const close = new Date("1970-01-01T" + cTime + "Z");
+            let diffMs = close - start;
+            if (diffMs < 0) {
+                diffMs += 24 * 60 * 60 * 1000;
+            }
+            tHr.value = (diffMs / (1000 * 60 * 60)).toFixed(2);
+        } else {
+            tHr.value = '';
+        }
+        
+        updateGrandTotals();
+    }
+    
+    function updateGrandTotals() {
+        let grandKm = 0;
+        let grandHr = 0.0;
+        document.querySelectorAll('.t-km').forEach(inp => {
+            grandKm += parseInt(inp.value) || 0;
+        });
+        document.querySelectorAll('.t-hr').forEach(inp => {
+            grandHr += parseFloat(inp.value) || 0;
+        });
+        document.getElementById('grandTotalKms').value = grandKm;
+        document.getElementById('grandTotalHrs').value = grandHr > 0 ? grandHr.toFixed(2) : '';
+    }
+    
+    function addRow() {
+        const tbody = document.getElementById('tripEntriesTableBody');
+        const rows = tbody.querySelectorAll('.trip-entry-row');
+        const lastRow = rows[rows.length - 1];
+        const newRow = lastRow.cloneNode(true);
+        newRow.querySelectorAll('input').forEach(inp => {
+            if (inp.type === 'number') {
+                inp.value = (inp.classList.contains('s-km') || inp.classList.contains('c-km')) ? 0 : '';
+            } else if (inp.type === 'date') {
+                inp.value = '';
+            } else {
+                inp.value = '';
+            }
+        });
+        tbody.insertBefore(newRow, tbody.lastElementChild);
+        updateGrandTotals();
+    }
+    
+    function removeRow(btn) {
+        const tbody = document.getElementById('tripEntriesTableBody');
+        const rows = tbody.querySelectorAll('.trip-entry-row');
+        if (rows.length > 1) {
+            btn.closest('tr').remove();
+            updateGrandTotals();
+        } else {
+            alert("At least one row is required.");
+        }
+    }
+
+    function validateDriver() {
+        const select = document.getElementById('driverSelect');
+        const name = document.getElementById('newDriverName');
+        
+        if (select.value === "" && name.value.trim() === "") {
+            alert("Please either select an existing driver or enter a new driver name.");
+            name.focus();
+            return false;
+        }
+        return true;
+    }
+</script>
+{% endblock %}

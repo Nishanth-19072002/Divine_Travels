@@ -1,0 +1,623 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Trip Sheets - Divine Travels{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+        <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);"><i class="bi bi-file-earmark-spreadsheet-fill text-primary me-2"></i>Trip Sheets</h2>
+        <p class="small mb-0" style="color: var(--slate-500);">Digitized vehicle logs, driver allocations, and km/time tracking.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="GET" action="{% url 'trip_sheets' %}" class="d-flex align-items-center">
+            <div class="input-group input-group-sm">
+                <input type="date" name="start_date" value="{{ request.GET.start_date|default:'' }}" class="form-control" title="Start Date">
+                <input type="date" name="end_date" value="{{ request.GET.end_date|default:'' }}" class="form-control" title="End Date">
+                <input type="text" name="q" value="{{ search_query|default:'' }}" class="form-control" placeholder="Search..." style="min-width: 150px;">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-filter"></i> Filter</button>
+                {% if search_query or request.GET.start_date or request.GET.end_date %}
+                    <a href="{% url 'trip_sheets' %}" class="btn btn-outline-danger" title="Clear Search"><i class="bi bi-x-circle"></i></a>
+                {% endif %}
+            </div>
+        </form>
+        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#newTripSheetModal">
+            <i class="bi bi-plus-lg me-1"></i> New Trip Sheet
+        </button>
+    </div>
+</div>
+
+<!-- Trip Sheets Table -->
+<div class="glass-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th class="ps-4">No. & Date</th>
+                    <th>Client & Ordered By</th>
+                    <th>Driver & Car</th>
+                    <th>Total Kms & Hrs</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trip_sheets %}
+                <tr class="invoice-row">
+                    <td class="ps-4 text-nowrap">
+                        <div class="fw-bold" style="color: var(--slate-800);">
+                            #{{ trip.trip_sheet_number|stringformat:"03d" }}
+                            {% if trip.invoice %}
+                            <span class="badge bg-success ms-1" style="font-size: 0.65rem;">INVOICED</span>
+                            {% endif %}
+                        </div>
+                        <small style="color: var(--slate-500); d-block"><i class="bi bi-calendar3 me-1 text-primary"></i>{{ trip.start_date|date:"d M Y" }}</small><br>
+                        {% if trip.start_time or trip.close_time %}
+                            <small style="color: var(--slate-800); font-weight: 500;">
+                                {{ trip.start_time|time:"H:i"|default:"--" }} to {{ trip.close_time|time:"H:i"|default:"--" }}
+                            </small>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="fw-bold" style="color: var(--slate-800); font-size: 0.95rem;">
+                            <span class="text-muted fw-normal small me-1">Client:</span>{{ trip.client_name }} 
+                            {% if trip.client_phone %}<span class="text-muted fw-normal small">(Ph: {{ trip.client_phone }})</span>{% endif %}
+                        </div>
+                        {% if trip.ordered_by %}
+                            <div class="fw-bold mt-1" style="color: var(--slate-800); font-size: 0.95rem;">
+                                <span class="text-muted fw-normal small me-1">Ordered By:</span>{{ trip.ordered_by }}
+                                {% if trip.ordered_by_phone %}<span class="text-muted fw-normal small">(Ph: {{ trip.ordered_by_phone }})</span>{% endif %}
+                            </div>
+                        {% endif %}
+                        {% if trip.company_name %}
+                            <span class="small d-block mt-1" style="color: var(--slate-500);">{{ trip.company_name }}</span>
+                            {% if trip.company_code %}<span class="badge bg-light text-dark border mt-1">{{ trip.company_code }}</span>{% endif %}
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="fw-bold" style="color: var(--dis-blue);">
+                            {{ trip.driver.name|default:"Unassigned" }}
+                            {% if trip.driver.contact_number %}<span class="text-muted fw-normal small">(Ph: {{ trip.driver.contact_number }})</span>{% endif %}
+                        </div>
+                        <small class="d-block mt-1" style="color: var(--slate-500);">{{ trip.car_type }} ({{ trip.car_number }})</small>
+                    </td>
+
+                    <td>
+                        <strong class="d-block mb-1" style="color: #16a34a; font-size: 1.1rem;">{{ trip.total_kms }} km</strong>
+                        <strong class="d-block text-primary" style="font-size: 1.1rem;">{{ trip.total_hrs }} hrs</strong>
+                    </td>
+
+                    <td class="text-end pe-4">
+                        <div class="d-inline-flex gap-2">
+                            {% if trip.proof_document %}
+                                <button type="button" class="btn-secondary preview-img-btn" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" data-img-url="{{ trip.proof_document.url }}" data-bs-toggle="modal" data-bs-target="#imagePreviewModal" title="View Proof">
+                                    <i class="bi bi-image"></i> Proof
+                                </button>
+                            {% endif %}
+                            
+                            <a href="{% url 'view_trip_sheet' trip.id %}" class="btn-info text-white" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" title="View">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if not trip.invoice %}
+                            <a href="{% url 'edit_trip_sheet' trip.id %}" class="btn-primary" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" title="Edit">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <a href="{% url 'delete_trip_sheet' trip.id %}" class="btn-danger" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" onclick="return confirm('Are you sure you want to delete this trip sheet?');" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                            {% else %}
+                            <button type="button" class="btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.8rem; cursor: not-allowed; opacity: 0.6;" title="Locked: Edit via Invoices">
+                                <i class="bi bi-lock-fill"></i>
+                            </button>
+                            {% endif %}
+                            
+                            {% if not trip.invoice %}
+                                <a href="{% url 'generate_invoice' trip.id %}" class="btn btn-success" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" title="Generate Invoice">
+                                    <i class="bi bi-receipt"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <i class="bi bi-file-earmark-spreadsheet display-4 d-block mb-2" style="color: var(--slate-300);"></i>
+                        <span style="color: var(--slate-500);">No trip sheets found.</span>
+                        <div class="mt-3">
+                            <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#newTripSheetModal">
+                                <i class="bi bi-plus-lg me-1"></i> Add First Trip Sheet
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Image Preview Modal -->
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content" style="border: none; border-radius: 12px; overflow: hidden; background: transparent;">
+            <div class="modal-header border-0 bg-white" style="border-radius: 12px 12px 0 0;">
+                <h5 class="modal-title" style="color: var(--slate-800); font-weight: 600;"><i class="bi bi-card-image me-2 text-primary"></i> Trip Sheet Proof</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 bg-dark text-center position-relative">
+                <img id="previewModalImg" src="" alt="Proof Full Size" class="img-fluid" style="max-height: 80vh; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create New Trip Sheet -->
+<div class="modal fade" id="newTripSheetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content" style="border: none; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); background: #f8f9fa;">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title brand-font d-flex align-items-center gap-2" style="color: var(--slate-800); font-weight: 600;">
+                    <i class="bi bi-file-earmark-plus-fill text-primary"></i> New Trip Sheet Entry
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form method="POST" action="{% url 'create_trip_sheet' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body p-4 bg-light">
+                    
+                    <!-- Paper Trip Sheet Design -->
+                    <style>
+                        .paper-sheet input, .paper-sheet select, .paper-sheet textarea {
+                            background-color: rgba(37, 99, 235, 0.05) !important;
+                            border: 1px dashed rgba(37, 99, 235, 0.3) !important;
+                            border-radius: 2px;
+                        }
+                        .paper-sheet input:focus, .paper-sheet select:focus, .paper-sheet textarea:focus {
+                            background-color: rgba(37, 99, 235, 0.1) !important;
+                            border: 1px solid rgba(37, 99, 235, 0.8) !important;
+                            outline: none !important;
+                            box-shadow: none !important;
+                        }
+                        /* Except for checkboxes */
+                        .paper-sheet input[type="checkbox"] {
+                            background-color: transparent !important;
+                            border: 1px solid #000 !important;
+                        }
+                    </style>
+                    <div class="paper-sheet" style="background-color: #ffffff; border: 2px solid #000; padding: 0.5rem; color: #000; font-family: Arial, sans-serif; border-radius: 4px; box-shadow: 2px 2px 8px rgba(0,0,0,0.1);">
+                        <div class="row g-0" style="border: 2px solid #000; border-bottom: none;">
+                            <!-- Left: Brand -->
+                            <div class="col-md-5 p-3 text-center" style="border-right: 2px solid #000;">
+                                <input type="text" name="agency_name" value="DIVINE TRAVELS" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 1.8rem; margin-bottom: 0;">
+                                <textarea name="agency_address" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-size: 0.85rem; line-height: 1.2; margin-bottom: 2px; resize: none; overflow: hidden;" rows="2">A/9 Pancharatna Building,
+Behind Borker Super Stores, Margao - Goa</textarea>
+                                <input type="text" name="agency_contact" value="Mob.: 9422061916 / 9527762817" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold" style="font-size: 0.85rem; margin-bottom: 2px;">
+                                <input type="text" name="agency_email" value="E-mail: divineservices@gmail.com" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold" style="font-size: 0.85rem;">
+                                
+                                <div class="d-flex align-items-center justify-content-center mt-2">
+                                    <div class="form-check form-check-inline mb-0">
+                                        <input class="form-check-input border-dark" type="checkbox" id="gstCheck" onclick="toggleGst()">
+                                        <label class="form-check-label fw-bold" style="font-size: 0.85rem;" for="gstCheck">GST?</label>
+                                    </div>
+                                    <input type="text" name="client_gst" id="gstInput" class="form-control form-control-sm border-dark p-1 ms-2 fw-bold text-center" style="max-width: 150px; display: none;" placeholder="GST Number">
+                                </div>
+                                
+                                <h5 style="text-decoration: underline; font-weight: bold; margin-top: 10px; margin-bottom: 10px;">TRIP SHEET</h5>
+                                <div class="d-flex justify-content-between text-start" style="font-size: 0.9rem;">
+                                    <div><strong>No.:</strong> <span style="color: red;">(Auto)</span></div>
+                                    <div class="d-flex align-items-center gap-2"><strong>Date:</strong> <input type="date" name="start_date" value="{{ today_date }}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent rounded-0 p-0" style="width: 120px;" required></div>
+                                </div>
+                            </div>
+                            <!-- Right: Client Details -->
+                            <div class="col-md-7">
+                                <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                    <span style="min-width: 150px; font-weight: bold; font-size: 0.9rem;">Name of user : Mr. / Mrs.</span>
+                                    <input type="text" name="client_name" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" required>
+                                    <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
+                                    <input type="text" name="client_phone" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
+                                </div>
+                                <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                    <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Ordered By :</span>
+                                    <input type="text" name="ordered_by" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                                    <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
+                                    <input type="text" name="ordered_by_phone" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
+                                </div>
+                                <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                    <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Address :</span>
+                                    <input type="text" name="contact_details" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                                </div>
+                                <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                    <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Company Code :</span>
+                                    <input type="text" name="company_code" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                                </div>
+
+                                
+                                <div class="row g-0">
+                                    <div class="col-6" style="border-bottom: 1px solid #000; border-right: 1px solid #000; padding: 4px 8px;">
+                                        <div class="d-flex align-items-center mb-1">
+                                            <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px; min-width: 90px;">Type of Cars:</span>
+                                            <select name="vehicle_id" id="vehicleSelect" class="form-select form-select-sm border-0 bg-transparent p-0" onchange="applyVehicleRates()" required>
+                                                <option value="">-- Select --</option>
+                                                {% for v in vehicles %}
+                                                <option value="{{ v.id }}" data-base="{{ v.base_amount }}" data-ekm="{{ v.extra_km_rate }}" data-ehr="{{ v.extra_hr_rate }}">{{ v.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="d-flex align-items-center mb-1">
+                                            <span style="font-weight: bold; font-size: 0.8rem; margin-right: 5px; min-width: 90px;">Rate/Ex.Km:</span>
+                                            <input type="number" step="0.01" name="extra_km_rate" id="globalExtraKmRate" class="form-control form-control-sm border-0 bg-transparent p-0" value="0" onchange="updateAllRates()">
+                                        </div>
+                                        <div class="d-flex align-items-center">
+                                            <span style="font-weight: bold; font-size: 0.8rem; margin-right: 5px; min-width: 90px;">Rate/Ex.Hr:</span>
+                                            <input type="number" step="0.01" name="extra_hr_rate" id="globalExtraHrRate" class="form-control form-control-sm border-0 bg-transparent p-0" value="0" onchange="updateAllRates()">
+                                        </div>
+                                    </div>
+                                    <div class="col-6" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                        <div class="d-flex align-items-center">
+                                            <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Car No.:</span>
+                                            <input type="text" name="car_number" class="form-control form-control-sm border-0 bg-transparent p-0" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row g-0">
+                                    <div class="col-6" style="padding: 4px 8px; border-right: 1px solid #000;">
+                                        <div class="d-flex flex-column">
+                                            <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Driver's Name :</span>
+                                            <select name="driver_id" class="form-select form-select-sm border border-dark rounded-0 bg-transparent" id="driverSelect" onchange="toggleNewDriverFields()">
+                                                <option value="">-- Add New Driver --</option>
+                                                {% for drv in drivers %}
+                                                    <option value="{{ drv.id }}">{{ drv.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <input type="text" name="new_driver_name" id="newDriverName" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent p-0 mt-1" placeholder="New name...">
+                                        </div>
+                                    </div>
+                                    <div class="col-6" style="padding: 4px 8px;">
+                                        <div class="d-flex flex-column">
+                                            <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Mob. No.:</span>
+                                            <input type="text" name="new_driver_contact" id="newDriverContact" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent p-0 mt-4" placeholder="If new driver...">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Table Section -->
+                        <table style="width: 100%; border: 2px solid #000; border-top: 1px solid #000; text-align: center; border-collapse: collapse;">
+                            <thead>
+                                <tr>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px; width: 25px;">#</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px; width: 90px;">Date</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">S.Time</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">S.Kms</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">C.Time</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">C.Kms</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">T.Kms</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">T.Hrs</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Km</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Hr</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Km.Amt</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Hr.Amt</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Bas.Amt</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Misc</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Night</th>
+                                    <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tripEntriesTableBody">
+                                <tr class="trip-entry-row">
+                                    <td style="border: 1px solid #000; padding: 1px;">
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 border-0" onclick="removeRow(this)" tabindex="-1"><i class="bi bi-dash"></i></button>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="date" name="entry_date[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-size: 0.75rem;"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="time" name="start_time[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 s-time" onchange="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" name="start_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 s-km" value="0" required onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="time" name="close_time[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 c-time" onchange="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" name="close_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 c-km" value="0" required onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" name="total_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 t-km" style="font-weight: bold; color: red;" onchange="updateGrandTotals()" onkeyup="updateGrandTotals()"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="total_hrs[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 t-hr" readonly></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" name="extra_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-km" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_hrs[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-hr" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_kms_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-km-amt" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_hrs_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-hr-amt" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="basic_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 b-amt" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="misc_charges[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 m-chg" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="night_charges[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 n-chg" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="row_total_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 r-tot" style="font-weight: bold; color: green;" onchange="updateGrandTotals()" onkeyup="updateGrandTotals()"></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="16" class="text-start" style="border: 1px solid #000; padding: 4px;">
+                                        <button type="button" class="btn btn-sm btn-success py-0 px-2" onclick="addRow()"><i class="bi bi-plus-circle"></i> Add Row</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="6" class="text-end pe-2" style="border: 1px solid #000; font-weight: bold; font-size: 0.8rem;">Grand Total:</td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandTotalKms" name="grand_total_kms" value="0" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold text-danger"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandTotalHrs" name="grand_total_hrs" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraKms" name="grand_extra_kms" value="0" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraHrs" name="grand_extra_hrs" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraKmsAmt" name="grand_extra_kms_amount" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraHrsAmt" name="grand_extra_hrs_amount" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandBasicAmt" name="grand_basic_amount" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandMisc" name="grand_misc_charges" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandNight" name="grand_night_charges" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                                    <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandTotalAmt" name="grand_total_amount" value="0.00" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold text-success"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        <!-- Footer Rules -->
+                        <div style="border: 2px solid #000; border-top: none; padding: 8px; font-size: 0.75rem; line-height: 1.3;">
+                            <strong>N.B.:</strong> Time and Kms. will be calculated from office to office. Drivers outstation allowance will be charged per calender day. Parking tickets, all taxes, permit fees etc., will be charged as per actuals out station per day 300 km. minimum After 7-00 p.m. Driver allowances extra.
+                        </div>
+
+                    </div>
+
+                    <!-- Software Meta Details (File Uploads) -->
+                    <div class="mt-4 p-3 bg-white border rounded">
+                        <h6 style="color: var(--slate-700); font-weight: 600; margin-bottom: 1rem;"><i class="bi bi-paperclip me-1"></i> Software Attachments (Optional)</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold" style="color: var(--slate-600);">UPLOAD TRIP SHEET / PROOF</label>
+                                <input type="file" name="proof_document" accept="image/*,.pdf" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold" style="color: var(--slate-600);">INTERNAL REMARKS</label>
+                                <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Optional notes for system">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-primary" onclick="return validateDriver()">
+                        <i class="bi bi-check-circle-fill"></i> Save Trip Sheet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Image Preview Modal Logic
+    document.addEventListener("DOMContentLoaded", function() {
+        const previewBtns = document.querySelectorAll('.preview-img-btn');
+        const modalImg = document.getElementById('previewModalImg');
+        
+        previewBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const imgUrl = this.getAttribute('data-img-url');
+                modalImg.src = imgUrl;
+            });
+        });
+        
+        toggleNewDriverFields(); // Initialize driver fields state
+    });
+
+    // Toggle Driver Fields
+    function toggleNewDriverFields() {
+        const select = document.getElementById('driverSelect');
+        const newDriverFields = document.getElementById('newDriverFields');
+        const nameInput = document.getElementById('newDriverName');
+        
+        if (select.value === "") {
+            newDriverFields.style.opacity = '1';
+            newDriverFields.style.pointerEvents = 'auto';
+            nameInput.setAttribute('required', 'required');
+        } else {
+            newDriverFields.style.opacity = '0.5';
+            newDriverFields.style.pointerEvents = 'none';
+            nameInput.removeAttribute('required');
+        }
+    }
+
+    // Toggle GST Field
+    function toggleGst() {
+        const check = document.getElementById('gstCheck');
+        const input = document.getElementById('gstInput');
+        if (check.checked) {
+            input.style.display = 'block';
+            input.focus();
+        } else {
+            input.style.display = 'none';
+            input.value = '';
+        }
+    }
+
+    // Dynamic row calculation
+    function calcRow(el) {
+        const row = el.closest('tr');
+        const sKm = parseInt(row.querySelector('.s-km').value) || 0;
+        const cKm = parseInt(row.querySelector('.c-km').value) || 0;
+        const tKm = row.querySelector('.t-km');
+        
+        if (el && (el.classList.contains('s-km') || el.classList.contains('c-km'))) {
+            if (cKm >= sKm) {
+                let diff = cKm - sKm;
+                tKm.value = diff;
+                const eKm = row.querySelector('.e-km');
+                if (diff > 80) {
+                    eKm.value = diff - 80;
+                } else {
+                    eKm.value = 0;
+                }
+            } else {
+                tKm.value = 0;
+            }
+        }
+        
+        const sTime = row.querySelector('.s-time').value;
+        const cTime = row.querySelector('.c-time').value;
+        const tHr = row.querySelector('.t-hr');
+        const eHr = row.querySelector('.e-hr');
+        
+        if (sTime && cTime) {
+            const start = new Date("1970-01-01T" + sTime + "Z");
+            const close = new Date("1970-01-01T" + cTime + "Z");
+            let diffMs = close - start;
+            if (diffMs < 0) {
+                diffMs += 24 * 60 * 60 * 1000;
+            }
+            let totalHours = diffMs / (1000 * 60 * 60);
+            tHr.value = totalHours.toFixed(2);
+            if (totalHours > 8) {
+                eHr.value = (totalHours - 8).toFixed(2);
+            } else {
+                eHr.value = 0;
+            }
+        } else {
+            tHr.value = '';
+        }
+
+        const globalEKmRate = parseFloat(document.getElementById('globalExtraKmRate').value) || 0;
+        const globalEHrRate = parseFloat(document.getElementById('globalExtraHrRate').value) || 0;
+        
+        const eKmVal = parseFloat(row.querySelector('.e-km').value) || 0;
+        const eHrVal = parseFloat(row.querySelector('.e-hr').value) || 0;
+        
+        if (globalEKmRate > 0) {
+            row.querySelector('.e-km-amt').value = (eKmVal * globalEKmRate).toFixed(2);
+        }
+        if (globalEHrRate > 0) {
+            row.querySelector('.e-hr-amt').value = (eHrVal * globalEHrRate).toFixed(2);
+        }
+
+        // Calculate Row Total Amount
+        const eKmAmt = parseFloat(row.querySelector('.e-km-amt').value) || 0;
+        const eHrAmt = parseFloat(row.querySelector('.e-hr-amt').value) || 0;
+        const bAmt = parseFloat(row.querySelector('.b-amt').value) || 0;
+        const mChg = parseFloat(row.querySelector('.m-chg').value) || 0;
+        const nChg = parseFloat(row.querySelector('.n-chg').value) || 0;
+        
+        const rowTot = row.querySelector('.r-tot');
+        if (!el || !el.classList.contains('r-tot')) {
+            const sum = eKmAmt + eHrAmt + bAmt + mChg + nChg;
+            rowTot.value = sum > 0 ? sum.toFixed(2) : 0;
+        }
+        
+        updateGrandTotals();
+    }
+    
+    function updateGrandTotals() {
+        let grandKm = 0; let grandHr = 0.0;
+        let gEKm = 0; let gEHr = 0.0; let gEKmAmt = 0.0; let gEHrAmt = 0.0;
+        let gBAmt = 0.0; let gMChg = 0.0; let gNChg = 0.0; let gTotAmt = 0.0;
+        
+        document.querySelectorAll('.trip-entry-row').forEach(row => {
+            grandKm += parseInt(row.querySelector('.t-km').value) || 0;
+            grandHr += parseFloat(row.querySelector('.t-hr').value) || 0;
+            gEKm += parseInt(row.querySelector('.e-km').value) || 0;
+            gEHr += parseFloat(row.querySelector('.e-hr').value) || 0;
+            gEKmAmt += parseFloat(row.querySelector('.e-km-amt').value) || 0;
+            gEHrAmt += parseFloat(row.querySelector('.e-hr-amt').value) || 0;
+            gBAmt += parseFloat(row.querySelector('.b-amt').value) || 0;
+            gMChg += parseFloat(row.querySelector('.m-chg').value) || 0;
+            gNChg += parseFloat(row.querySelector('.n-chg').value) || 0;
+            gTotAmt += parseFloat(row.querySelector('.r-tot').value) || 0;
+        });
+        
+        document.getElementById('grandTotalKms').value = grandKm;
+        document.getElementById('grandTotalHrs').value = grandHr > 0 ? grandHr.toFixed(2) : '';
+        document.getElementById('grandExtraKms').value = gEKm;
+        document.getElementById('grandExtraHrs').value = gEHr > 0 ? gEHr.toFixed(2) : '';
+        document.getElementById('grandExtraKmsAmt').value = gEKmAmt > 0 ? gEKmAmt.toFixed(2) : '';
+        document.getElementById('grandExtraHrsAmt').value = gEHrAmt > 0 ? gEHrAmt.toFixed(2) : '';
+        document.getElementById('grandBasicAmt').value = gBAmt > 0 ? gBAmt.toFixed(2) : '';
+        document.getElementById('grandMisc').value = gMChg > 0 ? gMChg.toFixed(2) : '';
+        document.getElementById('grandNight').value = gNChg > 0 ? gNChg.toFixed(2) : '';
+        document.getElementById('grandTotalAmt').value = gTotAmt > 0 ? gTotAmt.toFixed(2) : '';
+    }
+    
+    function addRow() {
+        const tbody = document.getElementById('tripEntriesTableBody');
+        const rows = tbody.querySelectorAll('.trip-entry-row');
+        const lastRow = rows[rows.length - 1];
+        const newRow = lastRow.cloneNode(true);
+        
+        const sel = document.getElementById('vehicleSelect');
+        const opt = sel.options[sel.selectedIndex];
+        let baseAmt = 0;
+        if (opt && opt.value) {
+            baseAmt = parseFloat(opt.dataset.base) || 0;
+        }
+        
+        newRow.querySelectorAll('input').forEach(inp => {
+            if (inp.classList.contains('b-amt')) {
+                inp.value = baseAmt > 0 ? baseAmt.toFixed(2) : '0';
+            } else if (inp.type === 'number') {
+                inp.value = (inp.classList.contains('s-km') || inp.classList.contains('c-km') || inp.classList.contains('e-km')) ? 0 : '';
+                if(inp.classList.contains('e-km-amt') || inp.classList.contains('e-hr-amt') || inp.classList.contains('m-chg') || inp.classList.contains('n-chg') || inp.classList.contains('r-tot')){
+                    inp.value = 0;
+                }
+            } else if (inp.type === 'date') {
+                inp.value = '';
+            } else {
+                inp.value = '';
+            }
+        });
+        tbody.insertBefore(newRow, tbody.lastElementChild);
+        updateGrandTotals();
+    }
+    
+    function removeRow(btn) {
+        const tbody = document.getElementById('tripEntriesTableBody');
+        const rows = tbody.querySelectorAll('.trip-entry-row');
+        if (rows.length > 1) {
+            btn.closest('tr').remove();
+            updateGrandTotals();
+        } else {
+            alert("At least one row is required.");
+        }
+    }
+
+    function validateDriver() {
+        const select = document.getElementById('driverSelect');
+        const name = document.getElementById('newDriverName');
+        
+        if (select.value === "" && name.value.trim() === "") {
+            alert("Please either select an existing driver or enter a new driver name.");
+            name.focus();
+            return false;
+        }
+        return true;
+    }
+    function updateAllRates() {
+        document.querySelectorAll('.trip-entry-row').forEach(row => {
+            calcRow(row.querySelector('.t-km')); // Just trigger a calculation
+        });
+    }
+
+    function applyVehicleRates() {
+        const sel = document.getElementById('vehicleSelect');
+        const opt = sel.options[sel.selectedIndex];
+        
+        let baseAmt = 0;
+        let ekmRate = 0;
+        let ehrRate = 0;
+        
+        if (opt && opt.value) {
+            baseAmt = parseFloat(opt.dataset.base) || 0;
+            ekmRate = parseFloat(opt.dataset.ekm) || 0;
+            ehrRate = parseFloat(opt.dataset.ehr) || 0;
+        }
+        
+        document.getElementById('globalExtraKmRate').value = ekmRate;
+        document.getElementById('globalExtraHrRate').value = ehrRate;
+        
+        document.querySelectorAll('.trip-entry-row').forEach(row => {
+            row.querySelector('.b-amt').value = baseAmt.toFixed(2);
+        });
+        updateAllRates();
+    }
+</script>
+{% endblock %}

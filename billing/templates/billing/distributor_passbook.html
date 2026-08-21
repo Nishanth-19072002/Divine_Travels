@@ -1,0 +1,268 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}{{ distributor.name }} - Passbook{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'distributor_accounts' %}" class="text-decoration-none small text-muted mb-2 d-inline-block">
+        <i class="bi bi-arrow-left"></i> Back to Distributors
+    </a>
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+                <i class="bi bi-person-badge-fill text-primary me-2"></i>{{ distributor.name }}
+            </h2>
+            <p class="small mb-0" style="color: var(--slate-500);">Distributor Ledger / Passbook</p>
+        </div>
+        <div class="glass-card px-4 py-2 text-center" style="border-left: 4px solid {% if current_balance > 0 %}#dc3545{% elif current_balance < 0 %}#198754{% else %}#6c757d{% endif %};">
+            <div class="small fw-semibold text-muted mb-1">Total Balance Due</div>
+            <div class="fs-3 fw-bold {% if current_balance > 0 %}text-danger{% elif current_balance < 0 %}text-success{% else %}text-muted{% endif %}">
+                ₹ {{ current_balance|floatformat:2 }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toolbar: Filters and Download -->
+<div class="glass-card mb-4 p-3" style="background: var(--slate-50);">
+    <form method="GET" action="{% url 'distributor_passbook' distributor.id %}" class="row g-3 align-items-center">
+        <!-- Search Input -->
+        <div class="col-md-4">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white border-end-0 text-muted" style="border-color: var(--slate-300);">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search Amount, Notes, Type..." style="border-color: var(--slate-300);">
+            </div>
+        </div>
+
+        <!-- Date Filters -->
+        <div class="col-md-4">
+            <div class="input-group input-group-sm">
+                <input type="date" name="start_date" value="{{ start_date }}" class="form-control" title="Start Date" style="border-color: var(--slate-300);">
+                <input type="date" name="end_date" value="{{ end_date }}" class="form-control" title="End Date" style="border-color: var(--slate-300);">
+            </div>
+        </div>
+
+        <!-- Submit & Reset -->
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-filter"></i> Filter</button>
+            {% if search_query or start_date or end_date %}
+                <a href="{% url 'distributor_passbook' distributor.id %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </div>
+        
+        <!-- Download Buttons -->
+        <div class="col-md-3 text-end">
+            <div class="dropdown">
+                <button class="btn btn-secondary btn-sm dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-download me-1"></i> Download Statement
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                    <li>
+                        <a class="dropdown-item" href="?download=1&with_proof=0{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" target="_blank">
+                            <i class="bi bi-file-earmark-pdf text-danger me-2"></i> Without Proofs
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="?download=1&with_proof=1{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" target="_blank">
+                            <i class="bi bi-file-earmark-image text-primary me-2"></i> With Proofs (Images)
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Actions -->
+<div class="d-flex gap-2 mb-4">
+    <button class="btn btn-danger shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#advanceModal">
+        <i class="bi bi-arrow-down-circle me-1"></i> Record Advance Received
+    </button>
+    <button class="btn btn-success shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#repaymentModal">
+        <i class="bi bi-arrow-up-circle me-1"></i> Make Repayment
+    </button>
+</div>
+
+<!-- Ledger Table -->
+<div class="glass-card overflow-hidden p-0 mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" style="font-size: 0.95rem;">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Date</th>
+                    <th>Particulars</th>
+                    <th class="text-end">Advance (Cr)</th>
+                    <th class="text-end">Repayment (Dr)</th>
+                    <th class="text-end pe-4">Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for txn in transactions %}
+                <tr>
+                    <td class="ps-4">{{ txn.date|date:"d M Y" }}</td>
+                    <td>
+                        <div class="fw-bold {% if txn.transaction_type == 'ADVANCE' %}text-danger{% else %}text-success{% endif %}">
+                            {{ txn.get_transaction_type_display }}
+                        </div>
+                        {% if txn.notes %}
+                        <div class="small text-muted mt-1">{{ txn.notes }}</div>
+                        {% endif %}
+                        {% if txn.payment_proof %}
+                        <button type="button" class="btn btn-link p-0 small mt-1 text-decoration-none" onclick="openProofModal('{{ txn.payment_proof.url }}')">
+                            <i class="bi bi-paperclip"></i> View Proof
+                        </button>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-danger fw-semibold">
+                        {% if txn.transaction_type == 'ADVANCE' %}
+                            ₹ {{ txn.amount|floatformat:2 }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-success fw-semibold">
+                        {% if txn.transaction_type == 'REPAYMENT' %}
+                            ₹ {{ txn.amount|floatformat:2 }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4 fw-bold {% if txn.snapshot_balance > 0 %}text-danger{% elif txn.snapshot_balance < 0 %}text-success{% else %}text-muted{% endif %}">
+                        ₹ {{ txn.snapshot_balance|floatformat:2 }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">
+                        <i class="bi bi-journal-text fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                        No transactions recorded for this distributor yet.<br>
+                        <small>Use the buttons above to record an advance or repayment.</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Record Advance Modal -->
+<div class="modal fade" id="advanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white border-bottom-0 pb-0 pt-3">
+                <h5 class="modal-title fw-bold">Record Advance Received</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{% url 'create_distributor_transaction' distributor.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="transaction_type" value="ADVANCE">
+                <div class="modal-body pt-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Date</label>
+                        <input type="date" name="date" class="form-control" required value="{{ today_date }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Advance Amount (₹) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control" required min="1" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Notes / Particulars</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="e.g. Received via GPay to personal account"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger px-4">Save Advance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Make Repayment Modal -->
+<div class="modal fade" id="repaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white border-bottom-0 pb-0 pt-3">
+                <h5 class="modal-title fw-bold">Make Repayment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{% url 'create_distributor_transaction' distributor.id %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="transaction_type" value="REPAYMENT">
+                <div class="modal-body pt-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Date</label>
+                        <input type="date" name="date" class="form-control" required value="{{ today_date }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Repayment Amount (₹) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control" required min="1" step="0.01" placeholder="0.00" value="{% if current_balance > 0 %}{{ current_balance }}{% endif %}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Bank Transfer Details / Notes</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="e.g. UTR number, Paid via NEFT"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" style="color: var(--slate-600);">Upload Payment Proof (Optional)</label>
+                        <input type="file" name="payment_proof" class="form-control" accept="image/*,.pdf">
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success px-4">Confirm Repayment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Proof Preview Modal -->
+<div class="modal fade" id="proofPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Payment Proof Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-0" style="background: #f8f9fa;">
+                <iframe id="proofIframe" src="" style="width: 100%; height: 60vh; border: none; display: none;"></iframe>
+                <img id="proofImg" src="" style="max-width: 100%; max-height: 70vh; display: none;" alt="Payment Proof">
+            </div>
+            <div class="modal-footer">
+                <a id="proofDownloadLink" href="" target="_blank" class="btn btn-primary"><i class="bi bi-box-arrow-up-right me-1"></i> Open in New Tab</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openProofModal(url) {
+        // Determine if PDF or Image
+        const iframe = document.getElementById('proofIframe');
+        const img = document.getElementById('proofImg');
+        const link = document.getElementById('proofDownloadLink');
+        
+        link.href = url;
+        
+        if (url.toLowerCase().endsWith('.pdf')) {
+            img.style.display = 'none';
+            iframe.src = url;
+            iframe.style.display = 'block';
+        } else {
+            iframe.style.display = 'none';
+            iframe.src = '';
+            img.src = url;
+            img.style.display = 'inline-block';
+        }
+        
+        var myModal = new bootstrap.Modal(document.getElementById('proofPreviewModal'));
+        myModal.show();
+    }
+</script>
+{% endblock %}

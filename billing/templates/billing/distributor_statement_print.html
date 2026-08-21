@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statement - {{ distributor.name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; color: #333; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+        .header h1 { margin: 0 0 5px 0; font-size: 24px; }
+        .header p { margin: 0; color: #666; font-size: 14px; }
+        .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .info div { font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 13px; }
+        th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+        th { background-color: #f8f9fa; font-weight: bold; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .amount-cr { color: #dc3545; }
+        .amount-dr { color: #198754; }
+        .proof-img { max-width: 150px; max-height: 150px; display: block; margin-top: 5px; }
+        @media print {
+            body { margin: 0; padding: 20px; }
+            .no-print { display: none; }
+            @page { size: auto; margin: 10mm; }
+        }
+        .btn-print {
+            padding: 10px 20px; background-color: #0f62fe; color: white; border: none; border-radius: 5px; 
+            cursor: pointer; font-size: 16px; margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <button class="btn-print no-print" onclick="window.print()">Print / Save as PDF</button>
+
+    <div class="header">
+        <h1>DIVINE TRAVELS</h1>
+        <p>Distributor Account Statement</p>
+    </div>
+
+    <div class="info">
+        <div>
+            <strong>Distributor Name:</strong> {{ distributor.name }}<br>
+            <strong>Statement Date:</strong> {% now "d M Y, H:i" %}<br>
+            {% if start_date or end_date %}
+            <strong>Period:</strong> {{ start_date|default:"Beginning" }} to {{ end_date|default:"Present" }}
+            {% endif %}
+        </div>
+        <div class="text-right">
+            <strong>Total Outstanding Balance:</strong><br>
+            <span style="font-size: 18px; font-weight: bold;">₹ {{ current_balance|floatformat:2 }}</span>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Particulars / Notes</th>
+                <th class="text-right">Advance (Cr)</th>
+                <th class="text-right">Repayment (Dr)</th>
+                <th class="text-right">Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for txn in transactions %}
+            <tr>
+                <td style="white-space: nowrap;">{{ txn.date|date:"d M Y" }}</td>
+                <td>
+                    <strong>{{ txn.get_transaction_type_display }}</strong>
+                    {% if txn.notes %}<br><span style="color: #666;">{{ txn.notes }}</span>{% endif %}
+                    
+                    {% if with_proof and txn.payment_proof %}
+                        <br>
+                        <span style="font-size: 11px; font-weight: bold;">Attached Proof:</span><br>
+                        <img src="{{ txn.payment_proof.url }}" class="proof-img" alt="Proof">
+                    {% endif %}
+                </td>
+                <td class="text-right amount-cr">
+                    {% if txn.transaction_type == 'ADVANCE' %}₹ {{ txn.amount|floatformat:2 }}{% endif %}
+                </td>
+                <td class="text-right amount-dr">
+                    {% if txn.transaction_type == 'REPAYMENT' %}₹ {{ txn.amount|floatformat:2 }}{% endif %}
+                </td>
+                <td class="text-right fw-bold">
+                    ₹ {{ txn.snapshot_balance|floatformat:2 }}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="text-center">No transactions found for this period.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div style="text-align: center; color: #888; font-size: 12px; margin-top: 50px;">
+        This is a computer-generated statement.
+    </div>
+
+    <script>
+        // Automatically print when loaded in iframe, then notify parent if possible
+        window.onload = function() {
+            setTimeout(function() {
+                window.focus();
+                window.print();
+            }, 300);
+        };
+    </script>
+</body>
+</html>

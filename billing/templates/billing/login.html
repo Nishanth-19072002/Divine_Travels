@@ -1,0 +1,156 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Staff Login - Divine Travels{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background: linear-gradient(135deg, #f0f9ff 0%, #cbebff 100%) !important;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+    .login-container {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+    .login-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 24px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+        overflow: hidden;
+        width: 100%;
+        max-width: 480px;
+    }
+    .login-header {
+        background: linear-gradient(135deg, var(--dis-blue) 0%, #1e40af 100%);
+        padding: 2.5rem 2rem;
+        text-align: center;
+        position: relative;
+    }
+    .login-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 40px;
+        background: linear-gradient(to top, rgba(255,255,255,0.9), transparent);
+    }
+    .brand-icon-box-login {
+        width: 70px;
+        height: 70px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 2.2rem;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+    .login-body {
+        padding: 2.5rem;
+    }
+    .form-control-custom {
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.75rem 1rem 0.75rem 2.8rem;
+        font-weight: 500;
+        color: #334155;
+        transition: all 0.3s ease;
+    }
+    .form-control-custom:focus {
+        background: #ffffff;
+        border-color: var(--dis-blue);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+    .input-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 1.1rem;
+        transition: color 0.3s ease;
+    }
+    .form-group:focus-within .input-icon {
+        color: var(--dis-blue);
+    }
+    .btn-login {
+        background: linear-gradient(135deg, var(--dis-blue) 0%, #1e40af 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 0.85rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+        letter-spacing: 0.5px;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
+    }
+    .btn-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 25px -5px rgba(37, 99, 235, 0.5);
+        color: white;
+    }
+    .navbar-custom, .sidebar-container {
+        display: none !important; /* Hide navigation on login */
+    }
+    main {
+        padding: 0 !important;
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h2 class="h3 text-white brand-font mb-1 fw-bold" style="letter-spacing: 1px;">DIVINE TRAVELS</h2>
+            <p class="text-white-50 small mb-0 fw-medium">Operations & Billing System</p>
+        </div>
+
+        <div class="login-body">
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                
+                <div class="mb-4 form-group position-relative">
+                    <label for="login_username" class="form-label small fw-bold text-muted mb-2" style="letter-spacing: 0.5px;">USERNAME</label>
+                    <div class="position-relative">
+                        <i class="bi bi-person-fill input-icon"></i>
+                        <input type="text" name="username" id="login_username" class="form-control form-control-custom w-100" placeholder="Enter your username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-5 form-group position-relative">
+                    <label for="login_password" class="form-label small fw-bold text-muted mb-2" style="letter-spacing: 0.5px;">PASSWORD</label>
+                    <div class="position-relative">
+                        <i class="bi bi-shield-lock-fill input-icon"></i>
+                        <input type="password" name="password" id="login_password" class="form-control form-control-custom w-100" placeholder="Enter your password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-login w-100 d-flex align-items-center justify-content-center gap-2">
+                    <span>Secure Login</span>
+                    <i class="bi bi-arrow-right-short fs-4"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                <a href="{% url 'index' %}" class="text-decoration-none small" style="color: #64748b; font-weight: 500;">
+                    <i class="bi bi-arrow-left me-1"></i> Return to Website
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

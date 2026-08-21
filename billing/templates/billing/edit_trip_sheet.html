@@ -1,0 +1,477 @@
+{% extends "billing/base.html" %}
+
+{% block title %}Edit Trip Sheet | Divine Travels{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+        <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Edit Trip Sheet #{{ trip.trip_sheet_number|stringformat:"03d" }}
+        </h2>
+        <p class="small mb-0" style="color: var(--slate-500);">Modify existing trip details and logs.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'trip_sheets' %}" class="btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="glass-card p-4">
+    <form method="POST" action="{% url 'edit_trip_sheet' trip.id %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <!-- Paper Trip Sheet Design -->
+        <div style="background-color: #ffffff; border: 2px solid #000; padding: 0.5rem; color: #000; font-family: Arial, sans-serif; border-radius: 4px; box-shadow: 2px 2px 8px rgba(0,0,0,0.1);">
+            
+            <!-- Header Section -->
+            <div class="row g-0" style="border: 2px solid #000; border-bottom: none;">
+                <!-- Left: Brand -->
+                <div class="col-md-5 p-3 text-center" style="border-right: 2px solid #000;">
+                    <input type="text" name="agency_name" value="{{ trip.agency_name }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 1.8rem; margin-bottom: 0;">
+                    <textarea name="agency_address" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-size: 0.85rem; line-height: 1.2; margin-bottom: 2px; resize: none; overflow: hidden;" rows="2">{{ trip.agency_address }}</textarea>
+                    <input type="text" name="agency_contact" value="{{ trip.agency_contact }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold" style="font-size: 0.85rem; margin-bottom: 2px;">
+                    <input type="text" name="agency_email" value="{{ trip.agency_email }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold" style="font-size: 0.85rem;">
+                    
+                    <div class="d-flex align-items-center justify-content-center mt-2">
+                        <div class="form-check form-check-inline mb-0">
+                            <input class="form-check-input border-dark" type="checkbox" id="gstCheck" onclick="toggleGst()" {% if trip.client_gst %}checked{% endif %}>
+                            <label class="form-check-label fw-bold" style="font-size: 0.85rem;" for="gstCheck">GST?</label>
+                        </div>
+                        <input type="text" name="client_gst" id="gstInput" value="{{ trip.client_gst|default:'' }}" class="form-control form-control-sm border-dark p-1 ms-2 fw-bold text-center" style="max-width: 150px; {% if not trip.client_gst %}display: none;{% endif %}" placeholder="GST Number">
+                    </div>
+                    
+                    <h5 style="text-decoration: underline; font-weight: bold; margin-top: 10px; margin-bottom: 10px;">TRIP SHEET</h5>
+                    <div class="d-flex justify-content-between text-start" style="font-size: 0.9rem;">
+                        <div><strong>No.:</strong> <span style="color: red;">{{ trip.trip_sheet_number|stringformat:"03d" }}</span></div>
+                        <div class="d-flex align-items-center gap-2"><strong>Date:</strong> <input type="date" name="start_date" value="{{ today_date }}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent rounded-0 p-0" style="width: 120px;" required></div>
+                    </div>
+                </div>
+                <!-- Right: Client Details -->
+                <div class="col-md-7">
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 150px; font-weight: bold; font-size: 0.9rem;">Name of user : Mr. / Mrs.</span>
+                        <input type="text" name="client_name" value="{{ trip.client_name }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" required>
+                        <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
+                        <input type="text" name="client_phone" value="{{ trip.client_phone|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
+                    </div>
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Ordered By :</span>
+                        <input type="text" name="ordered_by" value="{{ trip.ordered_by|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                        <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
+                        <input type="text" name="ordered_by_phone" value="{{ trip.ordered_by_phone|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
+                    </div>
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Address :</span>
+                        <input type="text" name="contact_details" value="{{ trip.contact_details|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                    </div>
+                    <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Company Code :</span>
+                        <input type="text" name="company_code" value="{{ trip.company_code|default:'' }}" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
+                    </div>
+
+                    
+                    <div class="row g-0">
+                        <div class="col-6" style="border-bottom: 1px solid #000; border-right: 1px solid #000; padding: 4px 8px;">
+                            <div class="d-flex align-items-center mb-1">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px; min-width: 90px;">Type of Cars:</span>
+                                <select name="vehicle_id" id="vehicleSelect" class="form-select form-select-sm border-0 bg-transparent p-0" onchange="applyVehicleRates()" required>
+                                    <option value="">-- Select --</option>
+                                    {% for v in vehicles %}
+                                    <option value="{{ v.id }}" {% if trip.vehicle_id == v.id %}selected{% endif %} data-base="{{ v.base_amount }}" data-ekm="{{ v.extra_km_rate }}" data-ehr="{{ v.extra_hr_rate }}">{{ v.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="d-flex align-items-center mb-1">
+                                <span style="font-weight: bold; font-size: 0.8rem; margin-right: 5px; min-width: 90px;">Rate/Ex.Km:</span>
+                                <input type="number" step="0.01" name="extra_km_rate" id="globalExtraKmRate" class="form-control form-control-sm border-0 bg-transparent p-0" value="{{ trip.extra_km_rate }}" onchange="updateAllRates()">
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span style="font-weight: bold; font-size: 0.8rem; margin-right: 5px; min-width: 90px;">Rate/Ex.Hr:</span>
+                                <input type="number" step="0.01" name="extra_hr_rate" id="globalExtraHrRate" class="form-control form-control-sm border-0 bg-transparent p-0" value="{{ trip.extra_hr_rate }}" onchange="updateAllRates()">
+                            </div>
+                        </div>
+                        <div class="col-6" style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                            <div class="d-flex align-items-center">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Car No.:</span>
+                                <input type="text" name="car_number" value="{{ trip.car_number }}" class="form-control form-control-sm border-0 bg-transparent p-0" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-0">
+                        <div class="col-6" style="padding: 4px 8px; border-right: 1px solid #000;">
+                            <div class="d-flex flex-column">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Driver's Name :</span>
+                                <select name="driver_id" class="form-select form-select-sm border border-dark rounded-0 bg-transparent" id="driverSelect" onchange="toggleNewDriverFields()">
+                                    <option value="">-- Add New Driver --</option>
+                                    {% for drv in drivers %}
+                                        <option value="{{ drv.id }}" {% if trip.driver_id == drv.id %}selected{% endif %}>{{ drv.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="text" name="new_driver_name" id="newDriverName" value="{% if not trip.driver_id and trip.driver %}{{ trip.driver.name }}{% endif %}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent p-0 mt-1" placeholder="New name...">
+                            </div>
+                        </div>
+                        <div class="col-6" style="padding: 4px 8px;">
+                            <div class="d-flex flex-column">
+                                <span style="font-weight: bold; font-size: 0.9rem; margin-right: 5px;">Mob. No.:</span>
+                                <input type="text" name="new_driver_contact" id="newDriverContact" value="{% if trip.driver %}{{ trip.driver.contact_number }}{% endif %}" class="form-control form-control-sm border-0 border-bottom border-dark bg-transparent p-0 mt-4" placeholder="If new driver...">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Section -->
+            <table style="width: 100%; border: 2px solid #000; border-top: 1px solid #000; text-align: center; border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px; width: 25px;">#</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px; width: 90px;">Date</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">S.Time</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">S.Kms</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">C.Time</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">C.Kms</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">T.Kms</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">T.Hrs</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Km</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Hr</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Km.Amt</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Ex.Hr.Amt</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Bas.Amt</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Misc</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Night</th>
+                        <th style="border: 1px solid #000; font-size: 0.75rem; padding: 2px;">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tripEntriesTableBody">
+                    {% for entry in trip.entries.all %}
+                    <tr class="trip-entry-row">
+                        <td style="border: 1px solid #000; padding: 1px;">
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 border-0" onclick="removeRow(this)" tabindex="-1"><i class="bi bi-dash"></i></button>
+                        </td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="date" name="entry_date[]" value="{{ entry.entry_date|date:'Y-m-d'|default:'' }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-size: 0.75rem;"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="time" name="start_time[]" value="{{ entry.start_time|time:'H:i'|default:'' }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 s-time" onchange="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="start_kms[]" value="{{ entry.start_kms }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 s-km" required onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="time" name="close_time[]" value="{{ entry.close_time|time:'H:i'|default:'' }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 c-time" onchange="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="close_kms[]" value="{{ entry.close_kms }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 c-km" required onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="total_kms[]" value="{{ entry.total_kms }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 t-km" style="font-weight: bold; color: red;" onchange="updateGrandTotals()" onkeyup="updateGrandTotals()"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="total_hrs[]" value="{{ entry.total_hrs }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 t-hr" readonly></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="extra_kms[]" value="{{ entry.extra_kms }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-km" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_hrs[]" value="{{ entry.extra_hrs }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-hr" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_kms_amount[]" value="{{ entry.extra_kms_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-km-amt" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_hrs_amount[]" value="{{ entry.extra_hrs_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-hr-amt" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="basic_amount[]" value="{{ entry.basic_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 b-amt" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="misc_charges[]" value="{{ entry.misc_charges }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 m-chg" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="night_charges[]" value="{{ entry.night_charges }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 n-chg" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="row_total_amount[]" value="{{ entry.row_total_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 r-tot" style="font-weight: bold; color: green;" onchange="updateGrandTotals()" onkeyup="updateGrandTotals()"></td>
+                    </tr>
+                    {% empty %}
+                    <tr class="trip-entry-row">
+                        <td style="border: 1px solid #000; padding: 1px;">
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 border-0" onclick="removeRow(this)" tabindex="-1"><i class="bi bi-dash"></i></button>
+                        </td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="date" name="entry_date[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0" style="font-size: 0.75rem;"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="time" name="start_time[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 s-time" onchange="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="start_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 s-km" value="0" required onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="time" name="close_time[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 c-time" onchange="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="close_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 c-km" value="0" required onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="total_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 t-km" style="font-weight: bold; color: red;" onchange="updateGrandTotals()" onkeyup="updateGrandTotals()"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="total_hrs[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 t-hr" readonly></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" name="extra_kms[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-km" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_hrs[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-hr" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_kms_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-km-amt" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="extra_hrs_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 e-hr-amt" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="basic_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 b-amt" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="misc_charges[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 m-chg" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="night_charges[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 n-chg" value="0" onchange="calcRow(this)" onkeyup="calcRow(this)"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="number" step="0.01" name="row_total_amount[]" class="form-control form-control-sm border-0 bg-transparent text-center p-0 r-tot" style="font-weight: bold; color: green;" onchange="updateGrandTotals()" onkeyup="updateGrandTotals()"></td>
+                    </tr>
+                    {% endfor %}
+                    <tr>
+                        <td colspan="16" class="text-start" style="border: 1px solid #000; padding: 4px;">
+                            <button type="button" class="btn btn-sm btn-success py-0 px-2" onclick="addRow()"><i class="bi bi-plus-circle"></i> Add Row</button>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="6" class="text-end pe-2" style="border: 1px solid #000; font-weight: bold; font-size: 0.8rem;">Grand Total:</td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandTotalKms" name="grand_total_kms" value="{{ trip.total_kms }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold text-danger"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandTotalHrs" name="grand_total_hrs" value="{{ trip.total_hrs }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraKms" name="grand_extra_kms" value="{{ trip.grand_extra_kms }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraHrs" name="grand_extra_hrs" value="{{ trip.grand_extra_hrs }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraKmsAmt" name="grand_extra_kms_amount" value="{{ trip.grand_extra_kms_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandExtraHrsAmt" name="grand_extra_hrs_amount" value="{{ trip.grand_extra_hrs_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandBasicAmt" name="grand_basic_amount" value="{{ trip.grand_basic_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandMisc" name="grand_misc_charges" value="{{ trip.grand_misc_charges }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandNight" name="grand_night_charges" value="{{ trip.grand_night_charges }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold"></td>
+                        <td style="border: 1px solid #000; padding: 0;"><input type="text" id="grandTotalAmt" name="grand_total_amount" value="{{ trip.grand_total_amount }}" class="form-control form-control-sm border-0 bg-transparent text-center p-0 fw-bold text-success"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <!-- Footer Rules -->
+            <div style="border: 2px solid #000; border-top: none; padding: 8px; font-size: 0.75rem; line-height: 1.3;">
+                <strong>N.B.:</strong> Time and Kms. will be calculated from office to office. Drivers outstation allowance will be charged per calender day. Parking tickets, all taxes, permit fees etc., will be charged as per actuals out station per day 300 km. minimum After 7-00 p.m. Driver allowances extra.
+            </div>
+
+        </div>
+
+        <!-- Software Meta Details (File Uploads) -->
+        <div class="mt-4 p-3 bg-white border rounded">
+            <h6 style="color: var(--slate-700); font-weight: 600; margin-bottom: 1rem;"><i class="bi bi-paperclip me-1"></i> Software Attachments</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold" style="color: var(--slate-600);">UPDATE TRIP SHEET / PROOF</label>
+                    <input type="file" name="proof_document" accept="image/*,.pdf" class="form-control form-control-sm mb-2">
+                    {% if trip.proof_document %}
+                        <small class="text-muted d-block">Current file: <a href="{{ trip.proof_document.url }}" target="_blank">View Proof</a></small>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold" style="color: var(--slate-600);">INTERNAL REMARKS</label>
+                    <input type="text" name="remarks" value="{{ trip.remarks|default:'' }}" class="form-control form-control-sm" placeholder="Optional notes for system">
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 text-end">
+            <a href="{% url 'trip_sheets' %}" class="btn-secondary me-2">Cancel</a>
+            <button type="submit" class="btn-primary" onclick="return validateDriver()">
+                <i class="bi bi-check-circle-fill me-1"></i> Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleNewDriverFields();
+        updateGrandTotals();
+    });
+
+    // Toggle Driver Fields
+    function toggleNewDriverFields() {
+        const select = document.getElementById('driverSelect');
+        const newDriverFields = document.getElementById('newDriverFields');
+        const nameInput = document.getElementById('newDriverName');
+        
+        if (select.value === "") {
+            if(newDriverFields) {
+                newDriverFields.style.opacity = '1';
+                newDriverFields.style.pointerEvents = 'auto';
+            }
+            nameInput.setAttribute('required', 'required');
+        } else {
+            if(newDriverFields) {
+                newDriverFields.style.opacity = '0.5';
+                newDriverFields.style.pointerEvents = 'none';
+            }
+            nameInput.removeAttribute('required');
+        }
+    }
+
+    // Toggle GST Field
+    function toggleGst() {
+        const check = document.getElementById('gstCheck');
+        const input = document.getElementById('gstInput');
+        if (check.checked) {
+            input.style.display = 'block';
+            input.focus();
+        } else {
+            input.style.display = 'none';
+            input.value = '';
+        }
+    }
+
+    // Dynamic row calculation
+    function calcRow(el) {
+        const row = el.closest('tr');
+        const sKm = parseInt(row.querySelector('.s-km').value) || 0;
+        const cKm = parseInt(row.querySelector('.c-km').value) || 0;
+        const tKm = row.querySelector('.t-km');
+        
+        if (el && (el.classList.contains('s-km') || el.classList.contains('c-km'))) {
+            if (cKm >= sKm) {
+                let diff = cKm - sKm;
+                tKm.value = diff;
+                const eKm = row.querySelector('.e-km');
+                if (diff > 80) {
+                    eKm.value = diff - 80;
+                } else {
+                    eKm.value = 0;
+                }
+            } else {
+                tKm.value = 0;
+            }
+        }
+        
+        const sTime = row.querySelector('.s-time').value;
+        const cTime = row.querySelector('.c-time').value;
+        const tHr = row.querySelector('.t-hr');
+        const eHr = row.querySelector('.e-hr');
+        
+        if (sTime && cTime) {
+            const start = new Date("1970-01-01T" + sTime + "Z");
+            const close = new Date("1970-01-01T" + cTime + "Z");
+            let diffMs = close - start;
+            if (diffMs < 0) {
+                diffMs += 24 * 60 * 60 * 1000;
+            }
+            let totalHours = diffMs / (1000 * 60 * 60);
+            tHr.value = totalHours.toFixed(2);
+            if (totalHours > 8) {
+                eHr.value = (totalHours - 8).toFixed(2);
+            } else {
+                eHr.value = 0;
+            }
+        } else {
+            tHr.value = '';
+        }
+
+        const globalEKmRate = parseFloat(document.getElementById('globalExtraKmRate').value) || 0;
+        const globalEHrRate = parseFloat(document.getElementById('globalExtraHrRate').value) || 0;
+        
+        const eKmVal = parseFloat(row.querySelector('.e-km').value) || 0;
+        const eHrVal = parseFloat(row.querySelector('.e-hr').value) || 0;
+        
+        if (globalEKmRate > 0) {
+            row.querySelector('.e-km-amt').value = (eKmVal * globalEKmRate).toFixed(2);
+        }
+        if (globalEHrRate > 0) {
+            row.querySelector('.e-hr-amt').value = (eHrVal * globalEHrRate).toFixed(2);
+        }
+
+        // Calculate Row Total Amount
+        const eKmAmt = parseFloat(row.querySelector('.e-km-amt').value) || 0;
+        const eHrAmt = parseFloat(row.querySelector('.e-hr-amt').value) || 0;
+        const bAmt = parseFloat(row.querySelector('.b-amt').value) || 0;
+        const mChg = parseFloat(row.querySelector('.m-chg').value) || 0;
+        const nChg = parseFloat(row.querySelector('.n-chg').value) || 0;
+        
+        const rowTot = row.querySelector('.r-tot');
+        if (!el || !el.classList.contains('r-tot')) {
+            const sum = eKmAmt + eHrAmt + bAmt + mChg + nChg;
+            rowTot.value = sum > 0 ? sum.toFixed(2) : 0;
+        }
+        
+        updateGrandTotals();
+    }
+    
+    function updateGrandTotals() {
+        let grandKm = 0; let grandHr = 0.0;
+        let gEKm = 0; let gEHr = 0.0; let gEKmAmt = 0.0; let gEHrAmt = 0.0;
+        let gBAmt = 0.0; let gMChg = 0.0; let gNChg = 0.0; let gTotAmt = 0.0;
+        
+        document.querySelectorAll('.trip-entry-row').forEach(row => {
+            grandKm += parseInt(row.querySelector('.t-km').value) || 0;
+            grandHr += parseFloat(row.querySelector('.t-hr').value) || 0;
+            gEKm += parseInt(row.querySelector('.e-km').value) || 0;
+            gEHr += parseFloat(row.querySelector('.e-hr').value) || 0;
+            gEKmAmt += parseFloat(row.querySelector('.e-km-amt').value) || 0;
+            gEHrAmt += parseFloat(row.querySelector('.e-hr-amt').value) || 0;
+            gBAmt += parseFloat(row.querySelector('.b-amt').value) || 0;
+            gMChg += parseFloat(row.querySelector('.m-chg').value) || 0;
+            gNChg += parseFloat(row.querySelector('.n-chg').value) || 0;
+            gTotAmt += parseFloat(row.querySelector('.r-tot').value) || 0;
+        });
+        
+        document.getElementById('grandTotalKms').value = grandKm;
+        document.getElementById('grandTotalHrs').value = grandHr > 0 ? grandHr.toFixed(2) : '';
+        document.getElementById('grandExtraKms').value = gEKm;
+        document.getElementById('grandExtraHrs').value = gEHr > 0 ? gEHr.toFixed(2) : '';
+        document.getElementById('grandExtraKmsAmt').value = gEKmAmt > 0 ? gEKmAmt.toFixed(2) : '';
+        document.getElementById('grandExtraHrsAmt').value = gEHrAmt > 0 ? gEHrAmt.toFixed(2) : '';
+        document.getElementById('grandBasicAmt').value = gBAmt > 0 ? gBAmt.toFixed(2) : '';
+        document.getElementById('grandMisc').value = gMChg > 0 ? gMChg.toFixed(2) : '';
+        document.getElementById('grandNight').value = gNChg > 0 ? gNChg.toFixed(2) : '';
+        document.getElementById('grandTotalAmt').value = gTotAmt > 0 ? gTotAmt.toFixed(2) : '';
+    }
+    
+    function addRow() {
+        const tbody = document.getElementById('tripEntriesTableBody');
+        const rows = tbody.querySelectorAll('.trip-entry-row');
+        const lastRow = rows[rows.length - 1];
+        const newRow = lastRow.cloneNode(true);
+        
+        const sel = document.getElementById('vehicleSelect');
+        const opt = sel.options[sel.selectedIndex];
+        let baseAmt = 0;
+        if (opt && opt.value) {
+            baseAmt = parseFloat(opt.dataset.base) || 0;
+        }
+        
+        newRow.querySelectorAll('input').forEach(inp => {
+            if (inp.classList.contains('b-amt')) {
+                inp.value = baseAmt > 0 ? baseAmt.toFixed(2) : '0';
+            } else if (inp.type === 'number') {
+                inp.value = (inp.classList.contains('s-km') || inp.classList.contains('c-km') || inp.classList.contains('e-km')) ? 0 : '';
+                if(inp.classList.contains('e-km-amt') || inp.classList.contains('e-hr-amt') || inp.classList.contains('m-chg') || inp.classList.contains('n-chg') || inp.classList.contains('r-tot')){
+                    inp.value = 0;
+                }
+            } else if (inp.type === 'date') {
+                inp.value = '';
+            } else {
+                inp.value = '';
+            }
+        });
+        tbody.insertBefore(newRow, tbody.lastElementChild);
+        updateGrandTotals();
+    }
+    
+    function removeRow(btn) {
+        const tbody = document.getElementById('tripEntriesTableBody');
+        const rows = tbody.querySelectorAll('.trip-entry-row');
+        if (rows.length > 1) {
+            btn.closest('tr').remove();
+            updateGrandTotals();
+        } else {
+            alert("At least one row is required.");
+        }
+    }
+
+    function validateDriver() {
+        const select = document.getElementById('driverSelect');
+        const name = document.getElementById('newDriverName');
+        
+        if (select.value === "" && name.value.trim() === "") {
+            alert("Please either select an existing driver or enter a new driver name.");
+            name.focus();
+            return false;
+        }
+        return true;
+    }
+    
+    function updateAllRates() {
+        document.querySelectorAll('.trip-entry-row').forEach(row => {
+            calcRow(row.querySelector('.t-km')); // Just trigger a calculation
+        });
+    }
+
+    function applyVehicleRates() {
+        const sel = document.getElementById('vehicleSelect');
+        const opt = sel.options[sel.selectedIndex];
+        
+        let baseAmt = 0;
+        let ekmRate = 0;
+        let ehrRate = 0;
+        
+        if (opt && opt.value) {
+            baseAmt = parseFloat(opt.dataset.base) || 0;
+            ekmRate = parseFloat(opt.dataset.ekm) || 0;
+            ehrRate = parseFloat(opt.dataset.ehr) || 0;
+        }
+        
+        document.getElementById('globalExtraKmRate').value = ekmRate;
+        document.getElementById('globalExtraHrRate').value = ehrRate;
+        
+        document.querySelectorAll('.trip-entry-row').forEach(row => {
+            row.querySelector('.b-amt').value = baseAmt.toFixed(2);
+        });
+        updateAllRates();
+    }
+</script>
+{% endblock %}

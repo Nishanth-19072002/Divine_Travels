@@ -1,0 +1,274 @@
+{% extends "billing/base.html" %}
+{% block title %}Generate Invoice | Divine Travels{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+        <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+            <i class="bi bi-receipt text-success me-2"></i>Generate Invoice for Trip #{{ trip.trip_sheet_number|stringformat:"03d" }}
+        </h2>
+        <p class="small mb-0" style="color: var(--slate-500);">Review and fill rates to generate the final bill.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'trip_sheets' %}" class="btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Cancel
+        </a>
+    </div>
+</div>
+
+<div class="glass-card p-4">
+    <form method="POST" action="{% url 'generate_invoice' trip.id %}">
+        {% csrf_token %}
+        
+        <!-- Standard Bill Format Design -->
+        <style>
+            .paper-sheet input, .paper-sheet select, .paper-sheet textarea {
+                background-color: rgba(37, 99, 235, 0.05) !important;
+                border: 1px dashed rgba(37, 99, 235, 0.3) !important;
+                border-radius: 2px;
+            }
+            .paper-sheet input:focus, .paper-sheet select:focus, .paper-sheet textarea:focus {
+                background-color: rgba(37, 99, 235, 0.1) !important;
+                border: 1px solid rgba(37, 99, 235, 0.8) !important;
+                outline: none !important;
+                box-shadow: none !important;
+            }
+        </style>
+        <div class="paper-sheet" style="background-color: #ffffff; border: 1px solid #ddd; padding: 1rem; color: #000; font-family: 'Inter', sans-serif; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+            
+            <div class="row mb-4">
+                <div class="col-6">
+                    <h4 class="brand-font mb-2 text-primary" style="font-weight: 700;">DIVINE TRAVELS</h4>
+                    <textarea name="provider_address" class="form-control form-control-sm border-0 p-0 text-muted" style="font-size: 0.9rem; resize: none; background: transparent; height: 45px;">A/9 Pancharatna Building,
+Behind Borker Super Stores, Margao - Goa</textarea>
+                    <input type="text" name="provider_contact" value="Mob.: 9422061916 / 9527762817" class="form-control form-control-sm border-0 p-0 text-muted" style="font-size: 0.9rem; background: transparent;">
+                    <input type="text" name="provider_email" value="E-mail: divineservices@gmail.com" class="form-control form-control-sm border-0 p-0 text-muted" style="font-size: 0.9rem; background: transparent;">
+                    <input type="text" name="provider_gst" placeholder="GSTIN (Optional)" class="form-control form-control-sm border-0 p-0 text-muted mt-1" style="font-size: 0.9rem; background: transparent;">
+                </div>
+                <div class="col-6 text-end">
+                    <h2 class="mb-3 text-uppercase text-secondary" style="font-weight: 800; letter-spacing: 2px;">INVOICE</h2>
+                    <div class="d-flex justify-content-end align-items-center mb-1">
+                        <span class="text-muted small me-2">Date:</span>
+                        <input type="date" name="invoice_date" value="{{ today_date }}" class="form-control form-control-sm text-end" style="width: 140px;" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-4 mt-4">
+                <div class="col-md-6">
+                    <h6 class="text-muted text-uppercase small fw-bold mb-2">Billed To:</h6>
+                    
+                    <div class="mb-2">
+                        <select name="client_id" class="form-select form-select-sm mb-2" id="clientSelect" onchange="toggleClientFields()">
+                            <option value="">-- New Company Entry --</option>
+                            {% for c in clients %}
+                                <option value="{{ c.id }}" data-addr="{{ c.address|default:'' }}" data-gst="{{ c.gst_number|default:'' }}" data-ph="{{ c.contact_number|default:'' }}" data-code="{{ c.company_code|default:'' }}" {% if existing_invoice and existing_invoice.client_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="newClientFields" class="mb-3">
+                        <input type="text" name="new_client_name" id="cName" value="{% if existing_invoice %}{{ existing_invoice.client_name_snapshot|default:'' }}{% else %}{{ trip.company_name|default:'' }}{% endif %}" class="form-control form-control-sm mb-1 fw-bold" placeholder="Company Name" required>
+                        <input type="text" name="company_code" id="cCode" value="{% if existing_invoice %}{{ existing_invoice.company_code_snapshot|default:'' }}{% else %}{{ trip.company_code|default:'' }}{% endif %}" class="form-control form-control-sm mb-1" placeholder="Company Code (Optional)">
+                        <textarea name="client_address" id="cAddr" class="form-control form-control-sm mb-1" placeholder="Company Billing Address" rows="2">{% if existing_invoice %}{{ existing_invoice.client_address_snapshot|default:'' }}{% else %}{{ trip.contact_details|default:'' }}{% endif %}</textarea>
+                        <input type="text" name="client_phone" id="cPhone" value="{{ trip.ordered_by_phone|default:'' }}" class="form-control form-control-sm mb-1" placeholder="Company Phone Number">
+                        <input type="text" name="client_gst" id="cGST" value="{% if existing_invoice %}{{ existing_invoice.client_gst_snapshot|default:'' }}{% else %}{{ trip.client_gst|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="Company GST Number (Optional)">
+                    </div>
+
+                    <div class="d-flex align-items-center mb-1">
+                        <span class="small text-muted me-2" style="width: 100px;">Client Name:</span>
+                        <input type="text" name="billed_client_name" value="{% if existing_invoice %}{{ existing_invoice.billed_client_name|default:'' }}{% else %}{% if trip.ordered_by %}{{ trip.ordered_by }}{% endif %}{% if trip.ordered_by and trip.ordered_by_phone %} - {% endif %}{% if trip.ordered_by_phone %}{{ trip.ordered_by_phone }}{% endif %}{% endif %}" class="form-control form-control-sm" placeholder="Client Name (Ordered By)">
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="small text-muted me-2" style="width: 100px;">Customer Name:</span>
+                        <input type="text" name="billed_customer_name" value="{% if existing_invoice %}{{ existing_invoice.billed_customer_name|default:'' }}{% else %}{% if trip.client_name %}{{ trip.client_name }}{% endif %}{% if trip.client_name and trip.client_phone %} - {% endif %}{% if trip.client_phone %}{{ trip.client_phone }}{% endif %}{% endif %}" class="form-control form-control-sm" placeholder="Customer Name">
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <!-- Removed Trip Summary as requested -->
+                </div>
+            </div>
+
+            <!-- Trip Sheet Table Preview -->
+            <div class="mt-4 mb-4">
+                <div class="d-flex justify-content-between align-items-end mb-2">
+                    <h6 class="text-muted text-uppercase small fw-bold mb-0">Trip Details (Will be printed on invoice):</h6>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="small fw-bold text-dark">
+                            {% if trip.vehicle %}Car: {{ trip.vehicle.name }} &nbsp;|&nbsp; {% endif %}No: {{ trip.car_number }}
+                        </div>
+                        <a href="{% url 'edit_trip_sheet' trip.id %}?from_invoice=true" class="btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 4px; text-decoration: none;">
+                            <i class="bi bi-pencil-square me-1"></i>Edit Trip Sheet Data
+                        </a>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm" style="font-size: 0.8rem;">
+                        <thead class="table-light text-center">
+                            <tr>
+                                <th>#</th>
+                                <th>Date</th>
+                                <th>S.Time</th>
+                                <th>S.Kms</th>
+                                <th>C.Time</th>
+                                <th>C.Kms</th>
+                                <th>T.Kms</th>
+                                <th>T.Hrs</th>
+                                {% if trip.grand_extra_kms > 0 %}
+                                <th>Ex.Km</th>
+                                <th>Ex.Km.Amt</th>
+                                {% endif %}
+                                {% if trip.grand_extra_hrs > 0 %}
+                                <th>Ex.Hr</th>
+                                <th>Ex.Hr.Amt</th>
+                                {% endif %}
+                                <th>Bas.Amt</th>
+                                {% if trip.grand_misc_charges > 0 %}
+                                <th>Misc</th>
+                                {% endif %}
+                                {% if trip.grand_night_charges > 0 %}
+                                <th>Night</th>
+                                {% endif %}
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in trip.entries.all %}
+                            <tr class="text-center">
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ entry.entry_date|date:"d-m-Y"|default:"-" }}</td>
+                                <td>{{ entry.start_time|time:"H:i"|default:"--:--" }}</td>
+                                <td>{{ entry.start_kms }}</td>
+                                <td>{{ entry.close_time|time:"H:i"|default:"--:--" }}</td>
+                                <td>{{ entry.close_kms }}</td>
+                                <td>{{ entry.total_kms }}</td>
+                                <td>{{ entry.total_hrs|default:"" }}</td>
+                                {% if trip.grand_extra_kms > 0 %}
+                                <td>{{ entry.extra_kms }}</td>
+                                <td>{{ entry.extra_kms_amount|default:"0" }}</td>
+                                {% endif %}
+                                {% if trip.grand_extra_hrs > 0 %}
+                                <td>{{ entry.extra_hrs|default:"" }}</td>
+                                <td>{{ entry.extra_hrs_amount|default:"0" }}</td>
+                                {% endif %}
+                                <td>{{ entry.basic_amount|default:"0" }}</td>
+                                {% if trip.grand_misc_charges > 0 %}
+                                <td>{{ entry.misc_charges|default:"0" }}</td>
+                                {% endif %}
+                                {% if trip.grand_night_charges > 0 %}
+                                <td>{{ entry.night_charges|default:"0" }}</td>
+                                {% endif %}
+                                <td class="fw-bold">{{ entry.row_total_amount }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="16" class="text-center text-muted">No entries found for this trip sheet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Totals & GST Section -->
+            <div class="row">
+                <div class="col-md-6 offset-md-6">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <td class="text-end fw-bold">Subtotal (Grand Total from Trip Sheet):</td>
+                            <td style="width: 150px;">
+                                <input type="number" step="0.01" name="subtotal" id="subtotal" value="{{ trip.grand_total_amount }}" class="form-control form-control-sm text-end fw-bold border-0 bg-transparent" readonly>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-end align-middle">
+                                Add GST % (Optional):
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" name="gst_rate" id="gstRate" value="{{ existing_gst_rate|default:'0' }}" class="form-control form-control-sm text-end" onkeyup="calcTotals()" onchange="calcTotals()">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-end fw-bold">GST Amount:</td>
+                            <td>
+                                <input type="number" step="0.01" name="gst_amount" id="gstAmt" value="0.00" class="form-control form-control-sm text-end border-0 bg-transparent" readonly>
+                            </td>
+                        </tr>
+                        <tr class="border-top">
+                            <td class="text-end fs-5" style="font-weight: 800;">GRAND TOTAL:</td>
+                            <td>
+                                <input type="number" step="0.01" name="grand_total" id="grandTotal" value="{{ trip.grand_total_amount }}" class="form-control form-control-sm text-end fs-5 border-0 bg-transparent text-success" style="font-weight: 800;" readonly>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-4 text-end">
+            <button type="submit" class="btn-success">
+                <i class="bi bi-file-earmark-check me-1"></i> Generate Invoice
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function toggleClientFields() {
+        const select = document.getElementById('clientSelect');
+        const cName = document.getElementById('cName');
+        const cCode = document.getElementById('cCode');
+        const cAddr = document.getElementById('cAddr');
+        const cPhone = document.getElementById('cPhone');
+        const cGST = document.getElementById('cGST');
+        
+        if (select.value) {
+            const opt = select.options[select.selectedIndex];
+            cName.value = opt.text;
+            cCode.value = opt.getAttribute('data-code');
+            cAddr.value = opt.getAttribute('data-addr');
+            cPhone.value = opt.getAttribute('data-ph');
+            cGST.value = opt.getAttribute('data-gst');
+            
+            cName.readOnly = true;
+            cCode.readOnly = true;
+            cAddr.readOnly = true;
+            cPhone.readOnly = true;
+            cGST.readOnly = true;
+        } else {
+            cName.value = '{% if existing_invoice %}{{ existing_invoice.client_name_snapshot|default:"" }}{% else %}{{ trip.company_name|default:"" }}{% endif %}';
+            cCode.value = '{% if existing_invoice %}{{ existing_invoice.company_code_snapshot|default:"" }}{% else %}{{ trip.company_code|default:"" }}{% endif %}';
+            cAddr.value = '{% if existing_invoice %}{{ existing_invoice.client_address_snapshot|escapejs }}{% else %}{{ trip.contact_details|escapejs }}{% endif %}';
+            cPhone.value = '{{ trip.ordered_by_phone|default:"" }}';
+            cGST.value = '{% if existing_invoice %}{{ existing_invoice.client_gst_snapshot|default:"" }}{% else %}{{ trip.client_gst|default:"" }}{% endif %}';
+            
+            cName.readOnly = false;
+            cCode.readOnly = false;
+            cAddr.readOnly = false;
+            cPhone.readOnly = false;
+            cGST.readOnly = false;
+        }
+    }
+
+    // Calculate Grand Totals
+    function calcTotals() {
+        const subtotal = parseFloat(document.getElementById('subtotal').value) || 0;
+        
+        const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
+        const gstAmt = subtotal * (gstRate / 100);
+        document.getElementById('gstAmt').value = gstAmt.toFixed(2);
+        
+        const grandTotal = subtotal + gstAmt;
+        document.getElementById('grandTotal').value = Math.round(grandTotal).toFixed(2);
+    }
+    
+    // Auto-calculate on load
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleClientFields();
+        calcTotals();
+    });
+</script>
+{% endblock %}

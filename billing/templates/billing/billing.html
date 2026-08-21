@@ -1,0 +1,206 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Billing & Invoices - Divine Travels{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+        <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+            <i class="bi bi-receipt-cutoff text-primary me-2"></i>Billing & Invoices
+        </h2>
+        <p class="small mb-0" style="color: var(--slate-500);">All generated invoices from Trip Sheets.</p>
+    </div>
+    <div class="text-md-end">
+        <form method="GET" action="{% url 'billing' %}" class="d-flex justify-content-md-end">
+            {% if request.GET.status %}
+                <input type="hidden" name="status" value="{{ request.GET.status }}">
+            {% endif %}
+            <div class="input-group input-group-sm" style="max-width: 500px;">
+                <input type="date" name="start_date" value="{{ request.GET.start_date|default:'' }}" class="form-control" title="Start Date">
+                <input type="date" name="end_date" value="{{ request.GET.end_date|default:'' }}" class="form-control" title="End Date">
+                <input type="text" name="q" class="form-control" placeholder="Search..." value="{{ request.GET.q|default:'' }}" style="min-width: 120px;">
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-filter"></i> Filter
+                </button>
+                {% if request.GET.q or request.GET.start_date or request.GET.end_date %}
+                    <a href="{% url 'billing' %}{% if request.GET.status %}?status={{ request.GET.status }}{% endif %}" class="btn btn-outline-danger" title="Clear Search"><i class="bi bi-x-circle"></i></a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="mb-4 border-bottom">
+    <ul class="nav nav-tabs border-0" id="invoiceTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link fw-semibold {% if status_filter == 'all' %}active border-bottom border-3 border-primary text-primary{% else %}text-muted{% endif %} px-4" href="{% url 'billing' %}?status=all{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" style="background: transparent; border-top: none; border-left: none; border-right: none;">
+                All Invoices
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link fw-semibold {% if status_filter == 'pending' %}active border-bottom border-3 border-warning text-warning{% else %}text-muted{% endif %} px-4" href="{% url 'billing' %}?status=pending{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" style="background: transparent; border-top: none; border-left: none; border-right: none;">
+                <i class="bi bi-hourglass-split me-1"></i> Payment Pending
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link fw-semibold {% if status_filter == 'completed' %}active border-bottom border-3 border-success text-success{% else %}text-muted{% endif %} px-4" href="{% url 'billing' %}?status=completed{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" style="background: transparent; border-top: none; border-left: none; border-right: none;">
+                <i class="bi bi-check-circle me-1"></i> Payment Completed
+            </a>
+        </li>
+    </ul>
+</div>
+
+<div class="glass-card overflow-hidden p-0 mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Invoice No & Date</th>
+                    <th>Billed To (Company)</th>
+                    <th>Trip Ref</th>
+                    <th>Status</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-bold text-dark">INV-{{ inv.invoice_number|stringformat:"03d" }}</div>
+                        <div class="small text-muted">{{ inv.invoice_date|date:"d M Y" }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-bold" style="color: var(--slate-800);">
+                            {{ inv.client_name_snapshot }}
+                            {% if inv.company_code_snapshot %}
+                            <span class="badge bg-light text-dark border ms-1">{{ inv.company_code_snapshot }}</span>
+                            {% endif %}
+                        </div>
+                        {% if inv.billed_customer_name %}
+                        <div class="small text-muted mt-1">Customer: {{ inv.billed_customer_name }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if inv.trip_sheet %}
+                        <a href="{% url 'view_trip_sheet' inv.trip_sheet.id %}" class="text-decoration-none fw-semibold">
+                            Trip #{{ inv.trip_sheet.trip_sheet_number|stringformat:"03d" }}
+                        </a>
+                        {% else %}
+                        <span class="text-muted">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if inv.payment_status == 'COMPLETED' %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>Completed</span>
+                            {% if inv.payment_proof %}
+                                <a href="{{ inv.payment_proof.url }}" target="_blank" class="d-block small mt-1 text-decoration-none"><i class="bi bi-paperclip"></i> View Proof</a>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1"><i class="bi bi-hourglass-split me-1"></i>Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="fw-bold text-dark fs-6">₹ {{ inv.grand_total|floatformat:2 }}</div>
+                    </td>
+                    <td class="text-end pe-4">
+                        {% if inv.payment_status == 'PENDING' %}
+                        <button type="button" class="btn-success" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" title="Mark Paid" onclick="openPaymentModal({{ inv.id }}, '{{ inv.invoice_number|stringformat:"03d" }}', 'COMPLETED')">
+                            <i class="bi bi-currency-dollar"></i> Paid
+                        </button>
+                        {% else %}
+                        <button type="button" class="btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" title="Update Payment" onclick="openPaymentModal({{ inv.id }}, '{{ inv.invoice_number|stringformat:"03d" }}', 'PENDING')">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        </button>
+                        {% endif %}
+                        
+                        {% if inv.trip_sheet %}
+                        <a href="{% url 'generate_invoice' inv.trip_sheet.id %}" class="btn-primary" style="padding: 0.35rem 0.65rem; font-size: 0.8rem; background: var(--slate-600);" title="Edit Invoice">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        {% endif %}
+                        <div class="d-inline-flex gap-2">
+                            <a href="{% url 'view_invoice' inv.id %}" class="btn-primary" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" title="View & Print">
+                                <i class="bi bi-printer"></i> View
+                            </a>
+                            <a href="{% url 'delete_invoice' inv.id %}" class="btn-danger" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;" onclick="return confirm('Are you sure you want to delete Invoice #{{ inv.invoice_number|stringformat:'03d' }}? {% if inv.trip_sheet %}This will also permanently delete the associated Trip Sheet.{% endif %}');" title="Delete Invoice {% if inv.trip_sheet %}& Trip Sheet{% endif %}">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                        No invoices generated yet.<br>
+                        <small>Go to Trip Sheets and click 'Generate Invoice' to create one.</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Payment Update Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" style="color: var(--slate-800);">Update Payment Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-4">Invoice: <strong id="modalInvoiceId"></strong></p>
+                
+                <form id="paymentForm" method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="payment_status" id="modalPaymentStatus" value="COMPLETED">
+                    
+                    <div id="proofUploadSection">
+                        <label class="form-label fw-semibold small" style="color: var(--slate-600);">Upload Payment Proof (Optional)</label>
+                        <input type="file" name="payment_proof" class="form-control" accept="image/*,.pdf">
+                        <div class="form-text">Upload a screenshot of the transaction or a receipt PDF.</div>
+                    </div>
+                    
+                    <div id="pendingWarningSection" style="display: none;">
+                        <div class="alert alert-warning py-2 small mb-0">
+                            <i class="bi bi-exclamation-triangle me-1"></i> You are marking this invoice as Pending. This will remove any existing proof of payment.
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-end">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary px-4">Update Status</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openPaymentModal(invoiceId, invoiceNumber, newStatus) {
+        document.getElementById('modalInvoiceId').innerText = "INV-" + invoiceNumber;
+        document.getElementById('modalPaymentStatus').value = newStatus;
+        
+        const form = document.getElementById('paymentForm');
+        form.action = `/invoices/${invoiceId}/update-payment/`;
+        
+        if (newStatus === 'COMPLETED') {
+            document.getElementById('proofUploadSection').style.display = 'block';
+            document.getElementById('pendingWarningSection').style.display = 'none';
+        } else {
+            document.getElementById('proofUploadSection').style.display = 'none';
+            document.getElementById('pendingWarningSection').style.display = 'block';
+        }
+        
+        var modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}

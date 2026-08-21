@@ -1,0 +1,299 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Divine Travels - Travel Agency Billing & Operations{% endblock %}
+
+{% block content %}
+<style>
+    /* Premium Landing Page Styling */
+    .hero-section {
+        background: linear-gradient(135deg, #f0f9ff 0%, #cbebff 100%);
+        padding: 5rem 0 8rem 0;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(37,99,235,0.15) 0%, rgba(255,255,255,0) 70%);
+        z-index: 0;
+    }
+    
+    .hero-content {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .badge-premium {
+        background: rgba(37, 99, 235, 0.1);
+        color: #1e40af;
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        padding: 0.5rem 1rem;
+        border-radius: 50rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    
+    .gradient-text {
+        background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    
+    .login-card {
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(25px);
+        -webkit-backdrop-filter: blur(25px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 24px;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255,255,255,0.8);
+        overflow: hidden;
+        padding: 2.5rem;
+    }
+    
+    .login-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .form-control-custom {
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.75rem 1rem 0.75rem 2.8rem;
+        font-weight: 500;
+        color: #334155;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control-custom:focus {
+        background: #ffffff;
+        border-color: var(--dis-blue);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+    
+    .input-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 1.1rem;
+    }
+    
+    .btn-login {
+        background: linear-gradient(135deg, var(--dis-blue) 0%, #1e40af 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 0.85rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
+    }
+    
+    .btn-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 25px -5px rgba(37, 99, 235, 0.5);
+        color: white;
+    }
+    
+    /* Services Section */
+    .services-section {
+        background: #ffffff;
+        padding: 6rem 0;
+    }
+    
+    .service-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 2rem;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+    
+    .service-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px -10px rgba(37, 99, 235, 0.1);
+        border-color: #bfdbfe;
+        background: #ffffff;
+    }
+    
+    .service-icon {
+        width: 60px;
+        height: 60px;
+        background: #eff6ff;
+        color: #2563eb;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin-bottom: 1.5rem;
+    }
+</style>
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container hero-content">
+        <div class="row align-items-center g-5">
+            
+            <!-- Left Text Content -->
+            <div class="col-lg-7">
+                <div class="d-inline-flex align-items-center gap-2 badge-premium mb-4">
+                    <i class="bi bi-stars text-warning"></i> Premium Travel Management
+                </div>
+                
+                <h1 class="display-4 fw-bold text-dark mb-4 brand-font" style="line-height: 1.2;">
+                    Explore the World with<br>
+                    <span class="gradient-text">Divine Grace & Ease</span>
+                </h1>
+                
+                <p class="lead text-secondary mb-5" style="font-size: 1.15rem; max-width: 600px;">
+                    Welcome to the official internal portal of Divine Travels. Seamlessly handle flight, train, bus, cab, hotel bookings and generate instant professional customer bills.
+                </p>
+
+                <!-- Quick Highlights -->
+                <div class="row g-4 pt-3 border-top">
+                    <div class="col-4">
+                        <h3 class="fw-bold text-primary mb-1">100%</h3>
+                        <span class="text-secondary small fw-medium">Local & Secure</span>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="fw-bold text-primary mb-1">Instant</h3>
+                        <span class="text-secondary small fw-medium">PDF Invoicing</span>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="fw-bold text-primary mb-1">All-in-One</h3>
+                        <span class="text-secondary small fw-medium">Travel Services</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Login Card -->
+            <div class="col-lg-5">
+                <div class="login-card">
+                    <div class="login-header">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px; background: linear-gradient(135deg, var(--dis-blue) 0%, #1e40af 100%); border-radius: 18px; box-shadow: 0 10px 20px rgba(37,99,235,0.3);">
+                            <i class="bi bi-shield-lock-fill text-white fs-2"></i>
+                        </div>
+                        <h3 class="h4 text-dark mb-1 brand-font fw-bold">Staff Access Portal</h3>
+                        <p class="text-secondary small mb-0">Secure Operations System</p>
+                    </div>
+
+                    <form method="POST" action="{% url 'index' %}">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4 position-relative">
+                            <label for="username" class="form-label small fw-bold text-muted mb-2">USERNAME</label>
+                            <div class="position-relative">
+                                <i class="bi bi-person-fill input-icon"></i>
+                                <input type="text" name="username" id="username" class="form-control form-control-custom w-100" placeholder="Enter staff username" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-5 position-relative">
+                            <label for="password" class="form-label small fw-bold text-muted mb-2">PASSWORD</label>
+                            <div class="position-relative">
+                                <i class="bi bi-key-fill input-icon"></i>
+                                <input type="password" name="password" id="password" class="form-control form-control-custom w-100" placeholder="Enter password" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-login w-100 d-flex align-items-center justify-content-center gap-2">
+                            <span>Log In to Dashboard</span>
+                            <i class="bi bi-arrow-right-short fs-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</section>
+
+<!-- Services Grid Section -->
+<section id="services" class="services-section">
+    <div class="container">
+        <div class="text-center mx-auto mb-5" style="max-width: 700px;">
+            <div class="badge-premium d-inline-block mb-3">Our Offerings</div>
+            <h2 class="display-6 fw-bold text-dark brand-font mb-3">Integrated Travel Operations</h2>
+            <p class="text-secondary lead">Divine Travels billing system supports all travel product categories with custom tax & fee items.</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Service 1 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="bi bi-airplane-fill"></i>
+                    </div>
+                    <h4 class="h5 text-dark brand-font fw-bold">Flight Ticketing</h4>
+                    <p class="text-secondary small mb-0 mt-2">Domestic and international flight bookings, PNR generation, baggage add-ons, and instant passenger receipts.</p>
+                </div>
+            </div>
+
+            <!-- Service 2 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="bi bi-car-front-fill"></i>
+                    </div>
+                    <h4 class="h5 text-dark brand-font fw-bold">Cab & Taxi Rentals</h4>
+                    <p class="text-secondary small mb-0 mt-2">Outstation cabs, airport transfers, daily km/hour packages, and driver allowance billing.</p>
+                </div>
+            </div>
+
+            <!-- Service 3 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="bi bi-building-fill-check"></i>
+                    </div>
+                    <h4 class="h5 text-dark brand-font fw-bold">Hotel Reservations</h4>
+                    <p class="text-secondary small mb-0 mt-2">Luxury resort & budget hotel stays, room night calculations, food plan billing, and voucher issuance.</p>
+                </div>
+            </div>
+
+            <!-- Service 4 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="bi bi-train-front-fill"></i>
+                    </div>
+                    <h4 class="h5 text-dark brand-font fw-bold">Train & Bus Booking</h4>
+                    <p class="text-secondary small mb-0 mt-2">IRCTC train reservations, sleeper/AC bus tickets, seat layout assignments, and service charges.</p>
+                </div>
+            </div>
+
+            <!-- Service 5 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="bi bi-compass-fill"></i>
+                    </div>
+                    <h4 class="h5 text-dark brand-font fw-bold">Custom Holiday Packages</h4>
+                    <p class="text-secondary small mb-0 mt-2">Honeymoon, pilgrimage, corporate and group travel itineraries with itemized cost breakdowns.</p>
+                </div>
+            </div>
+
+            <!-- Service 6 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="service-card">
+                    <div class="service-icon">
+                        <i class="bi bi-receipt-cutoff"></i>
+                    </div>
+                    <h4 class="h5 text-dark brand-font fw-bold">Instant GST Billing</h4>
+                    <p class="text-secondary small mb-0 mt-2">Automated tax calculations, payment status updates (Paid/Pending/Partial), and printable PDF bills.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

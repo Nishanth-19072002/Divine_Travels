@@ -1,0 +1,230 @@
+{% extends "billing/base.html" %}
+{% block title %}Invoice #{{ invoice.invoice_number|stringformat:"03d" }} | Divine Travels{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3 d-print-none">
+    <div>
+        <h2 class="h3 brand-font mb-1" style="color: var(--slate-800);">
+            <i class="bi bi-receipt text-success me-2"></i>Invoice #{{ invoice.invoice_number|stringformat:"03d" }}
+        </h2>
+        <p class="small mb-0" style="color: var(--slate-500);">Final generated bill. Ready to print or save as PDF.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'billing' %}" class="btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+        <a href="{% url 'generate_invoice' invoice.trip_sheet.id %}" class="btn-primary" style="background: var(--slate-100); color: var(--slate-800); border: 1px solid var(--slate-300); text-decoration: none;">
+            <i class="bi bi-pencil me-1"></i> Edit Invoice
+        </a>
+        <button class="btn-primary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> Print / PDF
+        </button>
+    </div>
+</div>
+
+<div class="glass-card p-4 print-container" style="max-width: 900px; margin: 0 auto; background: #fff;">
+    <div class="invoice-box" style="font-family: 'Inter', sans-serif; color: #000;">
+        <!-- Header -->
+        <div class="row mb-4 border-bottom pb-3">
+            <div class="col-6">
+                <h3 class="brand-font mb-1 text-primary" style="font-weight: 800; letter-spacing: 1px;">{{ invoice.provider_name }}</h3>
+                <div class="small text-muted" style="white-space: pre-line;">{{ invoice.provider_address }}</div>
+                <div class="small text-muted mt-1">{{ invoice.provider_contact }}</div>
+                <div class="small text-muted">{{ invoice.provider_email }}</div>
+                {% if invoice.provider_gst %}
+                <div class="small text-muted mt-1"><strong>GSTIN:</strong> {{ invoice.provider_gst }}</div>
+                {% endif %}
+            </div>
+            <div class="col-6 text-end">
+                <h1 class="mb-2 text-uppercase" style="font-weight: 900; color: #475569; letter-spacing: 2px;">INVOICE</h1>
+                <table class="float-end text-start small">
+                    <tr>
+                        <td class="text-muted pe-3 text-end">Invoice No:</td>
+                        <td class="fw-bold">INV-{{ invoice.invoice_number|stringformat:"03d" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted pe-3 text-end">Date:</td>
+                        <td class="fw-bold">{{ invoice.invoice_date|date:"d M Y" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Billing Details -->
+        <div class="row mb-4">
+            <div class="col-sm-6">
+                <h6 class="text-muted text-uppercase small fw-bold mb-2">Billed To:</h6>
+                <div class="fw-bold fs-5 mb-1" style="color: var(--slate-800);">{{ invoice.client_name_snapshot }}</div>
+                {% if invoice.client_address_snapshot %}
+                <div class="small text-muted" style="white-space: pre-line;">{{ invoice.client_address_snapshot }}</div>
+                {% endif %}
+                {% if invoice.client and invoice.client.contact_number %}
+                <div class="small text-muted mt-1">Ph: {{ invoice.client.contact_number }}</div>
+                {% endif %}
+                {% if invoice.client_gst_snapshot %}
+                <div class="small mt-1"><strong>GSTIN:</strong> {{ invoice.client_gst_snapshot }}</div>
+                {% endif %}
+                {% if invoice.company_code_snapshot %}
+                <div class="small mt-1"><strong>Company Code:</strong> {{ invoice.company_code_snapshot }}</div>
+                {% endif %}
+                
+                {% if invoice.billed_client_name or invoice.billed_customer_name %}
+                <div class="mt-2 small">
+                    {% if invoice.billed_client_name %}
+                    <div><span class="text-muted">Client Name:</span> <strong class="text-dark">{{ invoice.billed_client_name }}</strong></div>
+                    {% endif %}
+                    {% if invoice.billed_customer_name %}
+                    <div class="{% if invoice.billed_client_name %}mt-1{% endif %}"><span class="text-muted">Customer Name:</span> <strong class="text-dark">{{ invoice.billed_customer_name }}</strong></div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Trip Details Table -->
+        <div class="d-flex justify-content-between align-items-end mb-2 mt-4">
+            <h6 class="text-muted text-uppercase small fw-bold mb-0">Trip Details:</h6>
+            {% if invoice.trip_sheet %}
+            <div class="small fw-bold" style="color: var(--slate-800);">
+                {% if invoice.trip_sheet.vehicle %}Car: {{ invoice.trip_sheet.vehicle.name }} &nbsp;|&nbsp; {% endif %}No: {{ invoice.trip_sheet.car_number }}
+            </div>
+            {% endif %}
+        </div>
+        <table class="table table-bordered table-sm mb-4" style="font-size: 0.75rem;">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>S.Time</th>
+                    <th>S.Kms</th>
+                    <th>C.Time</th>
+                    <th>C.Kms</th>
+                    <th>T.Kms</th>
+                    <th>T.Hrs</th>
+                    {% if invoice.trip_sheet.grand_extra_kms > 0 %}
+                    <th>Ex.Km</th>
+                    <th>Ex.Km.Amt</th>
+                    {% endif %}
+                    {% if invoice.trip_sheet.grand_extra_hrs > 0 %}
+                    <th>Ex.Hr</th>
+                    <th>Ex.Hr.Amt</th>
+                    {% endif %}
+                    <th>Bas.Amt</th>
+                    {% if invoice.trip_sheet.grand_misc_charges > 0 %}
+                    <th>Misc</th>
+                    {% endif %}
+                    {% if invoice.trip_sheet.grand_night_charges > 0 %}
+                    <th>Night</th>
+                    {% endif %}
+                    <th>Total (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in invoice.trip_sheet.entries.all %}
+                <tr class="text-center">
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ entry.entry_date|date:"d-m-Y"|default:"-" }}</td>
+                    <td>{{ entry.start_time|time:"H:i"|default:"--:--" }}</td>
+                    <td>{{ entry.start_kms }}</td>
+                    <td>{{ entry.close_time|time:"H:i"|default:"--:--" }}</td>
+                    <td>{{ entry.close_kms }}</td>
+                    <td>{{ entry.total_kms }}</td>
+                    <td>{{ entry.total_hrs|default:"" }}</td>
+                    {% if invoice.trip_sheet.grand_extra_kms > 0 %}
+                    <td>{{ entry.extra_kms }}</td>
+                    <td>{{ entry.extra_kms_amount|default:"0" }}</td>
+                    {% endif %}
+                    {% if invoice.trip_sheet.grand_extra_hrs > 0 %}
+                    <td>{{ entry.extra_hrs|default:"" }}</td>
+                    <td>{{ entry.extra_hrs_amount|default:"0" }}</td>
+                    {% endif %}
+                    <td>{{ entry.basic_amount|default:"0" }}</td>
+                    {% if invoice.trip_sheet.grand_misc_charges > 0 %}
+                    <td>{{ entry.misc_charges|default:"0" }}</td>
+                    {% endif %}
+                    {% if invoice.trip_sheet.grand_night_charges > 0 %}
+                    <td>{{ entry.night_charges|default:"0" }}</td>
+                    {% endif %}
+                    <td class="fw-bold">{{ entry.row_total_amount }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="16" class="text-center text-muted">No trip details available.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Totals -->
+        <div class="row">
+            <div class="col-md-6">
+                <!-- Additional Notes or Bank Details can go here in the future -->
+            </div>
+            <div class="col-md-6">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-end text-muted fw-bold pb-2">Subtotal:</td>
+                        <td class="text-end fw-semibold pb-2" style="width: 150px;">₹ {{ invoice.subtotal|floatformat:2 }}</td>
+                    </tr>
+                    {% if invoice.cgst_amount > 0 %}
+                    <tr>
+                        <td class="text-end text-muted">CGST ({{ invoice.cgst_rate|floatformat:1 }}%):</td>
+                        <td class="text-end text-muted">₹ {{ invoice.cgst_amount|floatformat:2 }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if invoice.sgst_amount > 0 %}
+                    <tr>
+                        <td class="text-end text-muted">SGST ({{ invoice.sgst_rate|floatformat:1 }}%):</td>
+                        <td class="text-end text-muted">₹ {{ invoice.sgst_amount|floatformat:2 }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if invoice.igst_amount > 0 %}
+                    <tr>
+                        <td class="text-end text-muted">IGST ({{ invoice.igst_rate|floatformat:1 }}%):</td>
+                        <td class="text-end text-muted">₹ {{ invoice.igst_amount|floatformat:2 }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr class="border-top">
+                        <td class="text-end fw-bold fs-5 pt-2" style="color: var(--slate-800);">Grand Total:</td>
+                        <td class="text-end fw-bold fs-5 pt-2 text-success">₹ {{ invoice.grand_total|floatformat:2 }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-5 pt-5 text-end border-top text-muted small">
+            <div>Authorized Signatory</div>
+            <div class="fw-bold mt-1">{{ invoice.provider_name }}</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .print-container, .print-container * {
+            visibility: visible;
+        }
+        .print-container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+        }
+        .table-light th {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact;
+        }
+        .bg-light {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact;
+        }
+    }
+</style>
+{% endblock %}
