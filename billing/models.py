@@ -213,6 +213,9 @@ class Invoice(models.Model):
     provider_contact = models.CharField(max_length=100, default='Mob.: 9422061916 / 9527762817')
     provider_email = models.CharField(max_length=100, default='E-mail: divineservices@gmail.com')
     provider_gst = models.CharField(max_length=50, blank=True, null=True)
+    provider_pan = models.CharField(max_length=50, blank=True, null=True, default='AQSPK9476G')
+    provider_bank_details = models.TextField(blank=True, null=True)
+    sac_code = models.CharField(max_length=50, default='996601')
     
     # Client/Company Details Snapshot
     client_name_snapshot = models.CharField(max_length=200) # This is the Company Name

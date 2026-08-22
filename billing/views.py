@@ -825,6 +825,9 @@ def generate_invoice_view(request, trip_id):
         provider_contact = request.POST.get('provider_contact', '')
         provider_email = request.POST.get('provider_email', '')
         provider_gst = request.POST.get('provider_gst', '')
+        provider_pan = request.POST.get('provider_pan', 'AQSPK9476G')
+        provider_bank_details = request.POST.get('provider_bank_details', '')
+        sac_code = request.POST.get('sac_code', '996601')
         
         # Billed To Names
         billed_client_name = request.POST.get('billed_client_name', '')
@@ -878,6 +881,9 @@ def generate_invoice_view(request, trip_id):
             existing_invoice.provider_contact = provider_contact
             existing_invoice.provider_email = provider_email
             existing_invoice.provider_gst = provider_gst
+            existing_invoice.provider_pan = provider_pan
+            existing_invoice.provider_bank_details = provider_bank_details
+            existing_invoice.sac_code = sac_code
             existing_invoice.client_name_snapshot = c_name
             existing_invoice.client_address_snapshot = c_addr
             existing_invoice.client_gst_snapshot = c_gst
@@ -904,6 +910,9 @@ def generate_invoice_view(request, trip_id):
                 provider_contact=provider_contact,
                 provider_email=provider_email,
                 provider_gst=provider_gst,
+                provider_pan=provider_pan,
+                provider_bank_details=provider_bank_details,
+                sac_code=sac_code,
                 client_name_snapshot=c_name,
                 client_address_snapshot=c_addr,
                 client_gst_snapshot=c_gst,
@@ -922,11 +931,14 @@ def generate_invoice_view(request, trip_id):
             messages.success(request, f"Invoice {invoice.invoice_number:03d} generated successfully.")
             return redirect('view_invoice', invoice_id=invoice.id)
 
+    bank_details_list = Invoice.objects.exclude(provider_bank_details__isnull=True).exclude(provider_bank_details__exact='').values_list('provider_bank_details', flat=True).distinct()
+
     context = {
         'active_tab': 'trip_sheets',
         'trip': trip,
         'clients': clients,
         'existing_invoice': existing_invoice,
+        'bank_details_list': bank_details_list,
         'existing_gst_rate': (existing_invoice.cgst_rate + existing_invoice.sgst_rate) if existing_invoice else 0,
         'today_date': existing_invoice.invoice_date.strftime('%Y-%m-%d') if existing_invoice else timezone.now().strftime('%Y-%m-%d'),
     }
@@ -935,10 +947,16 @@ def generate_invoice_view(request, trip_id):
 
 @login_required
 def view_invoice_view(request, invoice_id):
+    from num2words import num2words
     invoice = get_object_or_404(Invoice, id=invoice_id)
+    grand_total_words = ""
+    if invoice.grand_total > 0:
+        grand_total_words = num2words(invoice.grand_total, lang='en_IN').title() + " Rupees Only"
+
     context = {
         'active_tab': 'billing',
         'invoice': invoice,
+        'grand_total_words': grand_total_words,
     }
     return render(request, 'billing/view_invoice.html', context)
 
