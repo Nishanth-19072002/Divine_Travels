@@ -931,7 +931,14 @@ def generate_invoice_view(request, trip_id):
             messages.success(request, f"Invoice {invoice.invoice_number:03d} generated successfully.")
             return redirect('view_invoice', invoice_id=invoice.id)
 
-    bank_details_list = Invoice.objects.exclude(provider_bank_details__isnull=True).exclude(provider_bank_details__exact='').values_list('provider_bank_details', flat=True).distinct()
+    raw_bank_details = Invoice.objects.exclude(provider_bank_details__isnull=True).exclude(provider_bank_details__exact='').values_list('provider_bank_details', flat=True)
+    bank_details_list = []
+    seen_details = set()
+    for bd in raw_bank_details:
+        norm_bd = bd.strip().replace('\r\n', '\n')
+        if norm_bd not in seen_details:
+            seen_details.add(norm_bd)
+            bank_details_list.append(norm_bd)
     
     last_invoice = Invoice.objects.order_by('-created_at').first()
 
