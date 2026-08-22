@@ -113,8 +113,12 @@
                     <th>Ex.Hr.Amt</th>
                     {% endif %}
                     <th>Bas.Amt</th>
+                    {% if invoice.trip_sheet.grand_misc_charges > 0 %}
                     <th>Misc</th>
+                    {% endif %}
+                    {% if invoice.trip_sheet.grand_night_charges > 0 %}
                     <th>Night</th>
+                    {% endif %}
                     <th>Total (₹)</th>
                 </tr>
             </thead>
@@ -138,8 +142,12 @@
                     <td>{{ entry.extra_hrs_amount|default:"0" }}</td>
                     {% endif %}
                     <td>{{ entry.basic_amount|default:"0" }}</td>
+                    {% if invoice.trip_sheet.grand_misc_charges > 0 %}
                     <td>{{ entry.misc_charges|default:"0" }}</td>
+                    {% endif %}
+                    {% if invoice.trip_sheet.grand_night_charges > 0 %}
                     <td>{{ entry.night_charges|default:"0" }}</td>
+                    {% endif %}
                     <td class="fw-bold">{{ entry.row_total_amount }}</td>
                 </tr>
                 {% empty %}
