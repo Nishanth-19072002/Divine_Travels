@@ -65,12 +65,17 @@
                     </div>
                     <div class="col-md-12">
                         <label class="form-label small text-muted">Bank Details</label>
-                        <input type="text" name="provider_bank_details" list="bankList" value="{{ existing_invoice.provider_bank_details|default:'' }}" class="form-control form-control-sm" placeholder="Select or type bank details...">
-                        <datalist id="bankList">
-                            {% for bank in bank_details_list %}
-                                <option value="{{ bank }}">
-                            {% endfor %}
-                        </datalist>
+                        {% if bank_details_list %}
+                        <div class="mb-2">
+                            <select id="bankSelect" class="form-select form-select-sm w-auto d-inline-block" onchange="document.getElementById('bankDetailsArea').value = this.value;">
+                                <option value="">-- Select saved bank details --</option>
+                                {% for bank in bank_details_list %}
+                                <option value="{{ bank }}">{{ bank|truncatechars:40 }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        <textarea name="provider_bank_details" id="bankDetailsArea" class="form-control form-control-sm" rows="3" placeholder="Enter bank account details (supports multiple lines)...">{{ existing_invoice.provider_bank_details|default:'' }}</textarea>
                     </div>
                 </div>
             </div>
