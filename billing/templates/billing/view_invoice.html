@@ -194,9 +194,11 @@
             {% if invoice.cgst_amount > 0 or invoice.sgst_amount > 0 %}
             <div class="mb-2"><strong>Taxes:</strong> CGST {{ invoice.cgst_rate|floatformat:1 }}% - {{ invoice.cgst_rate|floatformat:1 }}%: ₹ {{ invoice.cgst_amount|floatformat:2 }} | SGST {{ invoice.sgst_rate|floatformat:1 }}% - {{ invoice.sgst_rate|floatformat:1 }}%: ₹ {{ invoice.sgst_amount|floatformat:2 }}</div>
             {% endif %}
-            
             <div class="mb-4 pb-2 border-bottom">
-                <strong>GSTIN:</strong> {{ invoice.provider_gst|default:"-" }} | <strong>PAN:</strong> {{ invoice.provider_pan|default:"-" }}
+                {% if invoice.provider_gst %}
+                <strong>GSTIN:</strong> {{ invoice.provider_gst }} | 
+                {% endif %}
+                <strong>PAN:</strong> {{ invoice.provider_pan|default:"-" }}
             </div>
 
             <div class="row mt-3">
