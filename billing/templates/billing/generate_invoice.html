@@ -59,15 +59,11 @@
                         <label class="form-label small text-muted">GSTIN</label>
                         <input type="text" name="provider_gst" value="{{ existing_invoice.provider_gst|default:'' }}" class="form-control form-control-sm">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label small text-muted">PAN</label>
                         <input type="text" name="provider_pan" value="{{ existing_invoice.provider_pan|default:'AQSPK9476G' }}" class="form-control form-control-sm">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label small text-muted">SAC/HSN Code</label>
-                        <input type="text" name="sac_code" value="{{ existing_invoice.sac_code|default:'996601' }}" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-8">
+                    <div class="col-md-12">
                         <label class="form-label small text-muted">Bank Details</label>
                         <input type="text" name="provider_bank_details" list="bankList" value="{{ existing_invoice.provider_bank_details|default:'' }}" class="form-control form-control-sm" placeholder="Select or type bank details...">
                         <datalist id="bankList">
