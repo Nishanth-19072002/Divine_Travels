@@ -172,9 +172,6 @@
                     <td class="pt-3 pb-3">
                         <div class="mb-1"><strong>#{{ invoice.trip_sheet.trip_sheet_number|default:"-" }}</strong> Booked by: {{ invoice.billed_client_name|default:invoice.client_name_snapshot }} | Date: {{ invoice.trip_sheet.start_date|date:"d-m-Y" }}</div>
                         <div class="mb-1">Vehicle Group: {{ invoice.trip_sheet.vehicle.name|default:"-" }} | {{ invoice.trip_sheet.car_number }}</div>
-                        {% if invoice.trip_sheet.total_hrs > 0 or invoice.trip_sheet.total_kms > 0 %}
-                        <div class="mb-1">Duty Type: {{ invoice.trip_sheet.total_hrs|floatformat:0 }}HRS/{{ invoice.trip_sheet.total_kms }}KMs</div>
-                        {% endif %}
                         <div>Passengers: {{ invoice.billed_customer_name|default:"-" }}</div>
                     </td>
                     <td class="text-center align-middle">{{ invoice.subtotal|floatformat:2 }}</td>
