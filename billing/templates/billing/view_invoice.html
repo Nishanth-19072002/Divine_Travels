@@ -163,93 +163,67 @@
             <thead class="text-center fw-bold" style="border-top: 2px solid #000; border-bottom: 2px solid #000; background: transparent;">
                 <tr>
                     <th style="width: 5%;">SR.</th>
-                    <th style="width: 50%; text-align: left;">DESCRIPTION</th>
-                    <th style="width: 15%;">RATE</th>
-                    <th style="width: 15%;">QTY</th>
-                    <th style="width: 15%;">AMOUNT</th>
+                    <th style="width: 35%; text-align: left;">DESCRIPTION</th>
+                    <th style="width: 15%;">BASE AMOUNT</th>
+                    <th style="width: 15%;">EXTRA CHARGES</th>
+                    <th style="width: 15%;">MISC. CHARGES</th>
+                    <th style="width: 15%;">TOTAL</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td class="text-center pt-3 pb-3">1</td>
-                    <td class="pt-3 pb-3 border-bottom-0">
+                    <td class="text-center pt-3 pb-5">1</td>
+                    <td class="pt-3 pb-5">
                         <div class="mb-1">Booked by: {{ invoice.billed_client_name|default:invoice.client_name_snapshot }} | Date: {{ invoice.trip_sheet.start_date|date:"d-m-Y" }}</div>
                         <div class="mb-1">Vehicle Group: {{ invoice.trip_sheet.vehicle.name|default:"-" }} | {{ invoice.trip_sheet.car_number }}</div>
                         <div>Passengers: {{ invoice.billed_customer_name|default:"-" }}</div>
                     </td>
-                    <td class="text-center border-bottom-0"></td>
-                    <td class="text-center border-bottom-0"></td>
-                    <td class="text-center border-bottom-0"></td>
-                </tr>
-                
-                <!-- Breakdown Rows -->
-                {% if invoice.trip_sheet.grand_basic_amount > 0 %}
-                <tr>
-                    <td class="border-top-0 border-bottom-0"></td>
-                    <td class="border-top-0 border-bottom-0 text-muted">Base Amount</td>
-                    <td class="border-top-0 border-bottom-0 text-center text-muted">-</td>
-                    <td class="border-top-0 border-bottom-0 text-center text-muted">-</td>
-                    <td class="border-top-0 border-bottom-0 text-center">{{ invoice.trip_sheet.grand_basic_amount|floatformat:2 }}</td>
-                </tr>
-                {% endif %}
-                
-                {% if invoice.trip_sheet.grand_extra_kms_amount > 0 or invoice.trip_sheet.grand_extra_hrs_amount > 0 %}
-                <tr>
-                    <td class="border-top-0 border-bottom-0"></td>
-                    <td class="border-top-0 border-bottom-0 text-muted">Extra Charges (Kms/Hrs)</td>
-                    <td class="border-top-0 border-bottom-0 text-center text-muted">-</td>
-                    <td class="border-top-0 border-bottom-0 text-center text-muted">-</td>
-                    <td class="border-top-0 border-bottom-0 text-center">{{ invoice.trip_sheet.grand_extra_kms_amount|add:invoice.trip_sheet.grand_extra_hrs_amount|floatformat:2 }}</td>
-                </tr>
-                {% endif %}
-                
-                {% if invoice.trip_sheet.grand_night_charges > 0 or invoice.trip_sheet.grand_misc_charges > 0 %}
-                <tr>
-                    <td class="border-top-0 border-bottom-0"></td>
-                    <td class="border-top-0 border-bottom-0 text-muted">Miscellaneous & Night Charges</td>
-                    <td class="border-top-0 border-bottom-0 text-center text-muted">-</td>
-                    <td class="border-top-0 border-bottom-0 text-center text-muted">-</td>
-                    <td class="border-top-0 border-bottom-0 text-center">{{ invoice.trip_sheet.grand_night_charges|add:invoice.trip_sheet.grand_misc_charges|floatformat:2 }}</td>
-                </tr>
-                {% endif %}
-                
-                <!-- Spacer for layout -->
-                <tr>
-                    <td class="border-top-0 pt-3"></td>
-                    <td class="border-top-0 pt-3"></td>
-                    <td class="border-top-0 pt-3"></td>
-                    <td class="border-top-0 pt-3"></td>
-                    <td class="border-top-0 pt-3"></td>
+                    <td class="text-center pt-3 pb-5">{{ invoice.trip_sheet.grand_basic_amount|floatformat:2 }}</td>
+                    <td class="text-center pt-3 pb-5">
+                        {% if invoice.trip_sheet.grand_extra_kms_amount > 0 or invoice.trip_sheet.grand_extra_hrs_amount > 0 %}
+                            {{ invoice.trip_sheet.grand_extra_kms_amount|add:invoice.trip_sheet.grand_extra_hrs_amount|floatformat:2 }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="text-center pt-3 pb-5">
+                        {% if invoice.trip_sheet.grand_night_charges > 0 or invoice.trip_sheet.grand_misc_charges > 0 %}
+                            {{ invoice.trip_sheet.grand_night_charges|add:invoice.trip_sheet.grand_misc_charges|floatformat:2 }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="text-center pt-3 pb-5 fw-bold">{{ invoice.subtotal|floatformat:2 }}</td>
                 </tr>
 
                 <tr>
-                    <td colspan="4" class="text-end fw-bold">Taxable Sub Total</td>
+                    <td colspan="5" class="text-end fw-bold">Taxable Sub Total</td>
                     <td class="text-center fw-bold">₹ {{ invoice.subtotal|floatformat:2 }}</td>
                 </tr>
                 
                 {% if invoice.cgst_amount > 0 %}
                 <tr>
-                    <td colspan="4" class="text-end text-muted">CGST ({{ invoice.cgst_rate|floatformat:1 }}%)</td>
+                    <td colspan="5" class="text-end text-muted">CGST ({{ invoice.cgst_rate|floatformat:1 }}%)</td>
                     <td class="text-center text-muted">₹ {{ invoice.cgst_amount|floatformat:2 }}</td>
                 </tr>
                 {% endif %}
                 
                 {% if invoice.sgst_amount > 0 %}
                 <tr>
-                    <td colspan="4" class="text-end text-muted">SGST ({{ invoice.sgst_rate|floatformat:1 }}%)</td>
+                    <td colspan="5" class="text-end text-muted">SGST ({{ invoice.sgst_rate|floatformat:1 }}%)</td>
                     <td class="text-center text-muted">₹ {{ invoice.sgst_amount|floatformat:2 }}</td>
                 </tr>
                 {% endif %}
                 
                 {% if invoice.igst_amount > 0 %}
                 <tr>
-                    <td colspan="4" class="text-end text-muted">IGST ({{ invoice.igst_rate|floatformat:1 }}%)</td>
+                    <td colspan="5" class="text-end text-muted">IGST ({{ invoice.igst_rate|floatformat:1 }}%)</td>
                     <td class="text-center text-muted">₹ {{ invoice.igst_amount|floatformat:2 }}</td>
                 </tr>
                 {% endif %}
 
                 <tr style="border-bottom: 2px solid #000; border-top: 2px solid #000;">
-                    <td colspan="4" class="text-start"><em>In words: {{ grand_total_words }}</em></td>
+                    <td colspan="5" class="text-start"><em>In words: {{ grand_total_words }}</em></td>
                     <td class="text-center fw-bold">GRAND TOTAL &nbsp;&nbsp;&nbsp; ₹ {{ invoice.grand_total|floatformat:2 }}</td>
                 </tr>
             </tbody>
