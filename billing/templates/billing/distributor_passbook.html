@@ -37,9 +37,27 @@
     </div>
 </div>
 
+<!-- Account Tabs -->
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item">
+    <a class="nav-link {% if account_filter == 'ALL' %}active fw-bold{% else %}bg-white border text-secondary{% endif %}" href="?account=ALL{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">All Accounts</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if account_filter == '29' %}active fw-bold{% else %}bg-white border text-secondary{% endif %}" href="?account=29{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Account 29</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if account_filter == '71' %}active fw-bold{% else %}bg-white border text-secondary{% endif %}" href="?account=71{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Account 71</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if account_filter == 'OTHER' %}active fw-bold{% else %}bg-white border text-secondary{% endif %}" href="?account=OTHER{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Other / Cash</a>
+  </li>
+</ul>
+
 <!-- Toolbar: Filters and Download -->
 <div class="glass-card mb-4 p-3" style="background: var(--slate-50);">
     <form method="GET" action="{% url 'distributor_passbook' distributor.id %}" class="row g-3 align-items-center">
+        <input type="hidden" name="account" value="{{ account_filter }}">
+        
         <!-- Search Input -->
         <div class="col-md-4">
             <div class="input-group input-group-sm">
@@ -62,7 +80,7 @@
         <div class="col-md-1 d-flex gap-1">
             <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-filter"></i> Filter</button>
             {% if search_query or start_date or end_date %}
-                <a href="{% url 'distributor_passbook' distributor.id %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+                <a href="{% url 'distributor_passbook' distributor.id %}?account={{ account_filter }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
             {% endif %}
         </div>
         
@@ -74,12 +92,12 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                     <li>
-                        <a class="dropdown-item" href="?download=1&with_proof=0{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" target="_blank">
+                        <a class="dropdown-item" href="?download=1&with_proof=0&account={{ account_filter }}{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" target="_blank">
                             <i class="bi bi-file-earmark-pdf text-danger me-2"></i> Without Proofs
                         </a>
                     </li>
                     <li>
-                        <a class="dropdown-item" href="?download=1&with_proof=1{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" target="_blank">
+                        <a class="dropdown-item" href="?download=1&with_proof=1&account={{ account_filter }}{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}" target="_blank">
                             <i class="bi bi-file-earmark-image text-primary me-2"></i> With Proofs (Images)
                         </a>
                     </li>
