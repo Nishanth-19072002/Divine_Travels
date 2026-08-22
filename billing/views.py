@@ -1096,13 +1096,14 @@ def distributor_passbook_view(request, distributor_id):
     
     distributor = get_object_or_404(Distributor, id=distributor_id)
     
-    account_filter = request.GET.get('account', 'ALL')
+    account_filter = request.GET.get('account', '29')
+    if account_filter == 'ALL':
+        account_filter = '29'
     
     # Calculate running balance across transactions chronologically
     transactions_qs = distributor.transactions.all().order_by('date', 'created_at')
     
-    if account_filter != 'ALL':
-        transactions_qs = transactions_qs.filter(account=account_filter)
+    transactions_qs = transactions_qs.filter(account=account_filter)
         
     transactions_list = list(transactions_qs)
     running_balance = Decimal('0.00')

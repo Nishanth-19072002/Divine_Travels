@@ -40,9 +40,6 @@
 <!-- Account Tabs -->
 <ul class="nav nav-pills mb-3 gap-2">
   <li class="nav-item">
-    <a class="nav-link {% if account_filter == 'ALL' %}active fw-bold{% else %}bg-white border text-secondary{% endif %}" href="?account=ALL{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">All Accounts</a>
-  </li>
-  <li class="nav-item">
     <a class="nav-link {% if account_filter == '29' %}active fw-bold{% else %}bg-white border text-secondary{% endif %}" href="?account=29{% if search_query %}&q={{ search_query }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Account 29</a>
   </li>
   <li class="nav-item">
