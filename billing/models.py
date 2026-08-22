@@ -279,9 +279,26 @@ class Distributor(models.Model):
 
     @property
     def current_balance(self):
-        # A positive balance means we owe them (Advances > Repayments)
         advances = self.transactions.filter(transaction_type='ADVANCE').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
         repayments = self.transactions.filter(transaction_type='REPAYMENT').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        return advances - repayments
+        
+    @property
+    def balance_29(self):
+        advances = self.transactions.filter(transaction_type='ADVANCE', account='29').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        repayments = self.transactions.filter(transaction_type='REPAYMENT', account='29').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        return advances - repayments
+
+    @property
+    def balance_71(self):
+        advances = self.transactions.filter(transaction_type='ADVANCE', account='71').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        repayments = self.transactions.filter(transaction_type='REPAYMENT', account='71').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        return advances - repayments
+        
+    @property
+    def balance_other(self):
+        advances = self.transactions.exclude(account__in=['29', '71']).filter(transaction_type='ADVANCE').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        repayments = self.transactions.exclude(account__in=['29', '71']).filter(transaction_type='REPAYMENT').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
         return advances - repayments
 
     def __str__(self):
@@ -293,9 +310,15 @@ class DistributorTransaction(models.Model):
         ('ADVANCE', 'Advance Received'),
         ('REPAYMENT', 'Repayment Made'),
     )
+    ACCOUNT_CHOICES = (
+        ('29', 'Account 29'),
+        ('71', 'Account 71'),
+        ('OTHER', 'Other / Cash'),
+    )
     distributor = models.ForeignKey(Distributor, on_delete=models.CASCADE, related_name='transactions')
     date = models.DateField(default=timezone.now)
     transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES)
+    account = models.CharField(max_length=20, choices=ACCOUNT_CHOICES, default='OTHER')
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     notes = models.TextField(blank=True, null=True, help_text="Bank details, how it was credited, etc.")
     payment_proof = models.FileField(upload_to='distributor_proofs/', blank=True, null=True)

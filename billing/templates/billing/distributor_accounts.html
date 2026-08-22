@@ -54,9 +54,23 @@
                 </div>
                 
                 <div class="mt-3">
-                    <div class="small text-muted mb-1">Total Outstanding Balance</div>
-                    <div class="fs-4 fw-bold {% if dist.current_balance > 0 %}text-danger{% elif dist.current_balance < 0 %}text-success{% else %}text-muted{% endif %}">
-                        ₹ {{ dist.current_balance|floatformat:2 }}
+                    <div class="d-flex justify-content-between mb-1">
+                        <div class="small text-muted">Account 29 Balance</div>
+                        <div class="fw-bold {% if dist.balance_29 > 0 %}text-danger{% elif dist.balance_29 < 0 %}text-success{% else %}text-muted{% endif %}">
+                            ₹ {{ dist.balance_29|floatformat:2 }}
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <div class="small text-muted">Account 71 Balance</div>
+                        <div class="fw-bold {% if dist.balance_71 > 0 %}text-danger{% elif dist.balance_71 < 0 %}text-success{% else %}text-muted{% endif %}">
+                            ₹ {{ dist.balance_71|floatformat:2 }}
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between border-top pt-1 mt-1">
+                        <div class="small text-muted">Other / Cash</div>
+                        <div class="fw-bold {% if dist.balance_other > 0 %}text-danger{% elif dist.balance_other < 0 %}text-success{% else %}text-muted{% endif %}">
+                            ₹ {{ dist.balance_other|floatformat:2 }}
+                        </div>
                     </div>
                 </div>
                 

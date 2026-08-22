@@ -1172,6 +1172,7 @@ def create_distributor_transaction(request, distributor_id):
     
     if request.method == 'POST':
         txn_type = request.POST.get('transaction_type')
+        account = request.POST.get('account', 'OTHER')
         date = request.POST.get('date') or timezone.now().date()
         amount = request.POST.get('amount')
         notes = request.POST.get('notes', '').strip()
@@ -1181,6 +1182,7 @@ def create_distributor_transaction(request, distributor_id):
             DistributorTransaction.objects.create(
                 distributor=distributor,
                 transaction_type=txn_type,
+                account=account,
                 date=date,
                 amount=amount,
                 notes=notes,

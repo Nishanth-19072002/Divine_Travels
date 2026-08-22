@@ -14,10 +14,24 @@
             </h2>
             <p class="small mb-0" style="color: var(--slate-500);">Distributor Ledger / Passbook</p>
         </div>
-        <div class="glass-card px-4 py-2 text-center" style="border-left: 4px solid {% if current_balance > 0 %}#dc3545{% elif current_balance < 0 %}#198754{% else %}#6c757d{% endif %};">
-            <div class="small fw-semibold text-muted mb-1">Total Balance Due</div>
-            <div class="fs-3 fw-bold {% if current_balance > 0 %}text-danger{% elif current_balance < 0 %}text-success{% else %}text-muted{% endif %}">
-                ₹ {{ current_balance|floatformat:2 }}
+        <div class="d-flex gap-3 flex-wrap justify-content-md-end">
+            <div class="glass-card px-3 py-2 text-center" style="border-left: 3px solid #dc3545;">
+                <div class="small fw-semibold text-muted mb-1">Account 29 Balance</div>
+                <div class="fs-5 fw-bold {% if distributor.balance_29 > 0 %}text-danger{% elif distributor.balance_29 < 0 %}text-success{% else %}text-muted{% endif %}">
+                    ₹ {{ distributor.balance_29|floatformat:2 }}
+                </div>
+            </div>
+            <div class="glass-card px-3 py-2 text-center" style="border-left: 3px solid #0d6efd;">
+                <div class="small fw-semibold text-muted mb-1">Account 71 Balance</div>
+                <div class="fs-5 fw-bold {% if distributor.balance_71 > 0 %}text-danger{% elif distributor.balance_71 < 0 %}text-success{% else %}text-muted{% endif %}">
+                    ₹ {{ distributor.balance_71|floatformat:2 }}
+                </div>
+            </div>
+            <div class="glass-card px-3 py-2 text-center" style="border-left: 3px solid #6c757d;">
+                <div class="small fw-semibold text-muted mb-1">Other / Cash Balance</div>
+                <div class="fs-5 fw-bold {% if distributor.balance_other > 0 %}text-danger{% elif distributor.balance_other < 0 %}text-success{% else %}text-muted{% endif %}">
+                    ₹ {{ distributor.balance_other|floatformat:2 }}
+                </div>
             </div>
         </div>
     </div>
@@ -93,29 +107,31 @@
                 <tr>
                     <th class="ps-4">Date</th>
                     <th>Particulars</th>
+                    <th>Account</th>
                     <th class="text-end">Advance (Cr)</th>
                     <th class="text-end">Repayment (Dr)</th>
                     <th class="text-end pe-4">Balance</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody class="border-top-0">
                 {% for txn in transactions %}
                 <tr>
-                    <td class="ps-4">{{ txn.date|date:"d M Y" }}</td>
+                    <td class="ps-4 text-nowrap" style="color: var(--slate-600);">{{ txn.date|date:"d M Y" }}</td>
                     <td>
-                        <div class="fw-bold {% if txn.transaction_type == 'ADVANCE' %}text-danger{% else %}text-success{% endif %}">
-                            {{ txn.get_transaction_type_display }}
-                        </div>
+                        <div class="fw-medium" style="color: var(--slate-800);">{{ txn.get_transaction_type_display }}</div>
                         {% if txn.notes %}
                         <div class="small text-muted mt-1">{{ txn.notes }}</div>
                         {% endif %}
                         {% if txn.payment_proof %}
-                        <button type="button" class="btn btn-link p-0 small mt-1 text-decoration-none" onclick="openProofModal('{{ txn.payment_proof.url }}')">
+                        <a href="javascript:void(0);" onclick="openProofModal('{{ txn.payment_proof.url }}')" class="badge bg-light text-primary border mt-1 text-decoration-none">
                             <i class="bi bi-paperclip"></i> View Proof
-                        </button>
+                        </a>
                         {% endif %}
                     </td>
-                    <td class="text-end text-danger fw-semibold">
+                    <td>
+                        <span class="badge bg-secondary">{{ txn.get_account_display }}</span>
+                    </td>
+                    <td class="text-end fw-semibold text-danger">
                         {% if txn.transaction_type == 'ADVANCE' %}
                             ₹ {{ txn.amount|floatformat:2 }}
                         {% else %}
@@ -164,6 +180,14 @@
                         <input type="date" name="date" class="form-control" required value="{{ today_date }}">
                     </div>
                     <div class="mb-3">
+                        <label class="form-label fw-semibold small">Account <span class="text-danger">*</span></label>
+                        <select name="account" class="form-select" required>
+                            <option value="29">Account 29</option>
+                            <option value="71">Account 71</option>
+                            <option value="OTHER">Other / Cash</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label fw-semibold small">Advance Amount (₹) <span class="text-danger">*</span></label>
                         <input type="number" name="amount" class="form-control" required min="1" step="0.01" placeholder="0.00">
                     </div>
@@ -196,6 +220,14 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold small">Date</label>
                         <input type="date" name="date" class="form-control" required value="{{ today_date }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Account <span class="text-danger">*</span></label>
+                        <select name="account" class="form-select" required>
+                            <option value="29">Account 29</option>
+                            <option value="71">Account 71</option>
+                            <option value="OTHER">Other / Cash</option>
+                        </select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small">Repayment Amount (₹) <span class="text-danger">*</span></label>
