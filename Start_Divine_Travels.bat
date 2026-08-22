@@ -33,11 +33,11 @@ call venv\Scripts\activate
 
 :: Install requirements
 echo [INFO] Checking dependencies...
-pip install -r requirements.txt >nul 2>&1
+pip install -r requirements.txt
 
 :: Run migrations
 echo [INFO] Applying database migrations...
-python manage.py migrate >nul 2>&1
+python manage.py migrate
 
 :: Create superuser (silently ignore if it already exists or if we can't do it automatically in bat, better yet, we just run migrations)
 :: If they need an admin, they can run `python create_admin.py` or similar, but the user didn't ask for that specifically on the other machine, they'll just use the DB or we tell them the default login.
