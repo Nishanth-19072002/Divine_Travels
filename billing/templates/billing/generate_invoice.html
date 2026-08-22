@@ -41,27 +41,27 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Company Name</label>
-                        <input type="text" name="provider_name" value="{{ existing_invoice.provider_name|default:'DIVINE TRAVELS' }}" class="form-control form-control-sm" required>
+                        <input type="text" name="provider_name" value="{{ existing_invoice.provider_name|default:last_invoice.provider_name|default:'DIVINE TRAVELS' }}" class="form-control form-control-sm" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small text-muted">Contact Info</label>
-                        <input type="text" name="provider_contact" value="{{ existing_invoice.provider_contact|default:'Mob.: 9422061916 / 9527762817' }}" class="form-control form-control-sm">
+                        <input type="text" name="provider_contact" value="{{ existing_invoice.provider_contact|default:last_invoice.provider_contact|default:'Mob.: 9422061916 / 9527762817' }}" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-12">
                         <label class="form-label small text-muted">Address</label>
-                        <textarea name="provider_address" class="form-control form-control-sm" rows="2">{{ existing_invoice.provider_address|default:'A/9 Pancharatna Building,\nBehind Borker Super Stores, Margao - Goa' }}</textarea>
+                        <textarea name="provider_address" class="form-control form-control-sm" rows="2">{{ existing_invoice.provider_address|default:last_invoice.provider_address|default:'A/9 Pancharatna Building,\nBehind Borker Super Stores, Margao - Goa' }}</textarea>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small text-muted">Email</label>
-                        <input type="text" name="provider_email" value="{{ existing_invoice.provider_email|default:'E-mail: divineservices@gmail.com' }}" class="form-control form-control-sm">
+                        <input type="text" name="provider_email" value="{{ existing_invoice.provider_email|default:last_invoice.provider_email|default:'E-mail: divineservices@gmail.com' }}" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small text-muted">GSTIN</label>
-                        <input type="text" name="provider_gst" value="{{ existing_invoice.provider_gst|default:'' }}" class="form-control form-control-sm">
+                        <input type="text" name="provider_gst" value="{{ existing_invoice.provider_gst|default:last_invoice.provider_gst|default:'' }}" class="form-control form-control-sm">
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label class="form-label small text-muted">PAN</label>
-                        <input type="text" name="provider_pan" value="{{ existing_invoice.provider_pan|default:'AQSPK9476G' }}" class="form-control form-control-sm">
+                        <input type="text" name="provider_pan" value="{{ existing_invoice.provider_pan|default:last_invoice.provider_pan|default:'' }}" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-12">
                         <label class="form-label small text-muted">Bank Details</label>

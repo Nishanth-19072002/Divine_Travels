@@ -932,12 +932,15 @@ def generate_invoice_view(request, trip_id):
             return redirect('view_invoice', invoice_id=invoice.id)
 
     bank_details_list = Invoice.objects.exclude(provider_bank_details__isnull=True).exclude(provider_bank_details__exact='').values_list('provider_bank_details', flat=True).distinct()
+    
+    last_invoice = Invoice.objects.order_by('-created_at').first()
 
     context = {
         'active_tab': 'trip_sheets',
         'trip': trip,
         'clients': clients,
         'existing_invoice': existing_invoice,
+        'last_invoice': last_invoice,
         'bank_details_list': bank_details_list,
         'existing_gst_rate': (existing_invoice.cgst_rate + existing_invoice.sgst_rate) if existing_invoice else 0,
         'today_date': existing_invoice.invoice_date.strftime('%Y-%m-%d') if existing_invoice else timezone.now().strftime('%Y-%m-%d'),
