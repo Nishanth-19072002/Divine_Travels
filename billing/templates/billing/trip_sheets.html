@@ -33,7 +33,7 @@
             <thead>
                 <tr>
                     <th class="ps-4">No. & Date</th>
-                    <th>Client & Ordered By</th>
+                    <th>Client & Booked By</th>
                     <th>Driver & Car</th>
                     <th>Total Kms & Hrs</th>
                     <th class="text-end pe-4">Actions</th>
@@ -64,7 +64,7 @@
                         </div>
                         {% if trip.ordered_by %}
                             <div class="fw-bold mt-1" style="color: var(--slate-800); font-size: 0.95rem;">
-                                <span class="text-muted fw-normal small me-1">Ordered By:</span>{{ trip.ordered_by }}
+                                <span class="text-muted fw-normal small me-1">Booked By:</span>{{ trip.ordered_by }}
                                 {% if trip.ordered_by_phone %}<span class="text-muted fw-normal small">(Ph: {{ trip.ordered_by_phone }})</span>{% endif %}
                             </div>
                         {% endif %}
@@ -219,7 +219,7 @@ Behind Borker Super Stores, Margao - Goa</textarea>
                                     <input type="text" name="client_phone" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">
                                 </div>
                                 <div class="d-flex align-items-center" style="border-bottom: 1px solid #000; padding: 4px 8px;">
-                                    <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Ordered By :</span>
+                                    <span style="min-width: 100px; font-weight: bold; font-size: 0.9rem;">Booked By :</span>
                                     <input type="text" name="ordered_by" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2">
                                     <span style="font-weight: bold; font-size: 0.9rem; margin-left: 10px;">Ph:</span>
                                     <input type="text" name="ordered_by_phone" class="form-control form-control-sm border-0 bg-transparent p-0 ms-2" style="max-width: 120px;" placeholder="Phone No.">

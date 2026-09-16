@@ -117,7 +117,7 @@
 
                     <div class="d-flex align-items-center mb-1">
                         <span class="small text-muted me-2" style="width: 100px;">Client Name:</span>
-                        <input type="text" name="billed_client_name" value="{% if existing_invoice %}{{ existing_invoice.billed_client_name|default:'' }}{% else %}{% if trip.ordered_by %}{{ trip.ordered_by }}{% endif %}{% if trip.ordered_by and trip.ordered_by_phone %} - {% endif %}{% if trip.ordered_by_phone %}{{ trip.ordered_by_phone }}{% endif %}{% endif %}" class="form-control form-control-sm" placeholder="Client Name (Ordered By)">
+                        <input type="text" name="billed_client_name" value="{% if existing_invoice %}{{ existing_invoice.billed_client_name|default:'' }}{% else %}{% if trip.ordered_by %}{{ trip.ordered_by }}{% endif %}{% if trip.ordered_by and trip.ordered_by_phone %} - {% endif %}{% if trip.ordered_by_phone %}{{ trip.ordered_by_phone }}{% endif %}{% endif %}" class="form-control form-control-sm" placeholder="Client Name (Booked By)">
                     </div>
                     <div class="d-flex align-items-center">
                         <span class="small text-muted me-2" style="width: 100px;">Customer Name:</span>
