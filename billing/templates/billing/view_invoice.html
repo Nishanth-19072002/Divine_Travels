@@ -114,7 +114,7 @@
                     {% endif %}
                     <th>Bas.Amt</th>
                     {% if invoice.trip_sheet.grand_misc_charges > 0 %}
-                    <th>Misc</th>
+                    <th>Parking &amp; Permit Charges</th>
                     {% endif %}
                     {% if invoice.trip_sheet.grand_night_charges > 0 %}
                     <th>Night</th>
@@ -195,11 +195,19 @@
                 </tr>
                 {% endif %}
                 
-                {% if invoice.trip_sheet.grand_night_charges > 0 or invoice.trip_sheet.grand_misc_charges > 0 %}
+                {% if invoice.trip_sheet.grand_misc_charges > 0 %}
                 <tr>
                     <td class="border-top-0 border-bottom-0"></td>
-                    <td class="border-top-0 border-bottom-0">Miscellaneous & Night Driver Charges</td>
-                    <td class="border-top-0 border-bottom-0 text-center">{{ invoice.trip_sheet.grand_night_charges|add:invoice.trip_sheet.grand_misc_charges|floatformat:2 }}</td>
+                    <td class="border-top-0 border-bottom-0">Parking &amp; Permit Charges</td>
+                    <td class="border-top-0 border-bottom-0 text-center">{{ invoice.trip_sheet.grand_misc_charges|floatformat:2 }}</td>
+                </tr>
+                {% endif %}
+
+                {% if invoice.trip_sheet.grand_night_charges > 0 %}
+                <tr>
+                    <td class="border-top-0 border-bottom-0"></td>
+                    <td class="border-top-0 border-bottom-0">Night Charges</td>
+                    <td class="border-top-0 border-bottom-0 text-center">{{ invoice.trip_sheet.grand_night_charges|floatformat:2 }}</td>
                 </tr>
                 {% endif %}
                 
